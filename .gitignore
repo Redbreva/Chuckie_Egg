@@ -1,0 +1,6 @@
+.build/
+.DS_Store
+ChuckieEgg_UserGuide.pdf
+assets/AppIcon.icns
+__pycache__/
+*.pyc
