@@ -57,7 +57,7 @@ final class GameView: MTKView, MTKViewDelegate {
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
         if let f = KeyStrip.hit(layout.strip, p) {
-            scene.pressKey(f)
+            scene.pressKey(f + 1)
         }
     }
 
@@ -120,6 +120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         window.contentMinSize = NSSize(width: 640, height: 520)
         window.contentAspectRatio = FrameLayout.logical
         window.collectionBehavior = [.fullScreenPrimary]
+        window.acceptsMouseMovedEvents = true
         window.center()
 
         let view = GameView(frame: rect, device: device, renderer: renderer, scene: scene, input: input)
