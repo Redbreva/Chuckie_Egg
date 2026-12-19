@@ -25,7 +25,7 @@ A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software
   - All **8 classic scenarios** (`20×25` boards, 12 eggs each), including alternating vertical lifts on **Levels 3–7**.
   - Verified **~33.3 Hz** game loop, **5 lives** per player (**1–4 players** via `F9`), extra life every **10,000** points, egg scoring (`100`–`1,000` scaling every 4 levels), grain (`50` pts + **20-tick** bonus clock freeze), exact bird hitboxes, Round 0→4+ progression, and `"A&F"` / `1,000` default high scores.
 - **SN76489-style audio (`AVAudioEngine`):** footsteps, ladder ticks, jump/fall pitch sweeps, egg/grain chirps, bonus countdown blips, extra-life chime, and the exact 16-note `dead_tune` melody.
-- **Controls (`F8`):** **KEYS** (default) or **JOYSTICK** (DualSense / Xbox with `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share`/`✕`/`○` pause/resume, and **CoreHaptics** death rumble + subtle pickup kicks).
+- **Controls (`F8`):** **KEYS** (default) or **JOYSTICK** when a controller is connected (dimmed on `KEYS` otherwise; DualSense / Xbox with `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share`/`✕`/`○` pause/resume, and **CoreHaptics** death rumble + subtle pickup kicks).
 - **Reserved for Stage 2 (dimmed in v0.1):** `F4` Music, `F12` Hi-Res mode.
 
 ## Building & Testing
@@ -34,7 +34,7 @@ A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software
 # Re-import 1983 data from ../ChuckieEgg_BBC_Disassembly/data/
 python3 tools/import_disassembly_data.py
 
-# Run unit tests (11/11 deterministic 6502 rules tests)
+# Run unit tests (12/12 deterministic 6502 rules tests)
 ./run_tests.sh
 
 # Build & ad-hoc sign ~/Developer/Builds/ChuckieEgg/ChuckieEgg.app
