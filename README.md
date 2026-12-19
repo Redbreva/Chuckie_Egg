@@ -2,7 +2,7 @@
 
 A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game.
 
-> **v0.1 status:** Authentic BBC Micro **MODE 2** edition built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](../ChuckieEgg_BBC_Disassembly)). Ready for playtesting and feedback before starting Stage 2 (Hi-Res edition).
+> **v0.1 status:** Authentic BBC Micro **MODE 2** edition built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)). Ready for playtesting and feedback before starting Stage 2 (Hi-Res edition).
 
 ## Gallery (v0.1)
 
