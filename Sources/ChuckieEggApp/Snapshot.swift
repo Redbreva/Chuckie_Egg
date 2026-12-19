@@ -27,26 +27,30 @@ enum SnapshotRunner {
         let input = InputManager()
         let audio = AudioEngine()
         audio.soundEnabled = false
+        audio.musicEnabled = false
 
-        let shots: [(String, (GameScene) -> Void)] = [
-            ("00_title.png", { _ in }),
-            ("01_high_scores.png", { $0.activePage = .scores }),
-            ("02_controls.png", { $0.activePage = .controls }),
-            ("03_briefing.png", { $0.activePage = .briefing }),
-            ("04_level1.png", { $0.game.configureSnapshotScene("level1") }),
-            ("05_level3_lifts.png", { $0.game.configureSnapshotScene("level3_lifts") }),
-            ("06_round1_duck.png", { $0.game.configureSnapshotScene("round1_duck") }),
-            ("07_paused.png", { $0.game.configureSnapshotScene("paused") }),
+        let shots: [(String, DisplayMode, (GameScene) -> Void)] = [
+            ("00_title.png", .modern, { _ in }),
+            ("01_high_scores.png", .modern, { $0.activePage = .scores }),
+            ("02_controls.png", .modern, { $0.activePage = .controls }),
+            ("03_briefing.png", .modern, { $0.activePage = .briefing }),
+            ("04_level1.png", .modern, { $0.game.configureSnapshotScene("level1") }),
+            ("05_level3_lifts.png", .modern, { $0.game.configureSnapshotScene("level3_lifts") }),
+            ("06_round1_duck.png", .modern, { $0.game.configureSnapshotScene("round1_duck") }),
+            ("07_paused.png", .modern, { $0.game.configureSnapshotScene("paused") }),
+            ("08_bbc_micro.png", .micro, { $0.game.configureSnapshotScene("level1") }),
         ]
 
         let frame = FrameData()
-        for (name, setup) in shots {
+        for (name, mode, setup) in shots {
             let tmpHS = HighScores(fileURL: outputDir.appendingPathComponent(".snap_hs.json"))
             let game = ChuckieEggGame(highScores: tmpHS)
             let scene = GameScene(renderer: renderer, audio: audio, input: input, game: game)
             scene.hostViewSize = viewSize
             scene.stripRect = layout.strip
             scene.controlMode = .keys
+            scene.displayMode = mode
+            scene.animTime = 1.4
             setup(scene)
 
             scene.buildFrame(into: frame)

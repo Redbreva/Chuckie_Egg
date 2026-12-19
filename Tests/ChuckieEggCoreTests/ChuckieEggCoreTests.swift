@@ -232,5 +232,35 @@ final class ChuckieEggCoreTests: XCTestCase {
         XCTAssertEqual(peel.harryState, .onWall)
         XCTAssertEqual(peel.harryY, 72)
         XCTAssertGreaterThan(peel.harryX, 56)
+
+        // 5. Continuing to hold up + right for 6 ticks after dismounting walks cleanly away
+        //    (does NOT re-grab the ladder on Tick 2 at cellX == 4).
+        for _ in 0..<6 {
+            peel.stepTick(input: InputState(right: true, up: true))
+        }
+        XCTAssertEqual(peel.harryState, .onWall)
+        XCTAssertEqual(peel.harryY, 72)
+        XCTAssertGreaterThanOrEqual(peel.harryX, 61)
+
+        // 6. Overshooting a passing floor by 4 px (feetY=60, harryY=76) while still holding up + right
+        //    snaps cleanly down onto y=6 (harryY=72, .onWall).
+        let overshoot = startAlignedOnLadder()
+        for _ in 0..<22 { overshoot.stepTick(input: InputState(up: true)) }
+        XCTAssertEqual(overshoot.harryState, .onLadder)
+        XCTAssertEqual(overshoot.harryY, 76) // feetY = 60
+        overshoot.stepTick(input: InputState(right: true, up: true))
+        XCTAssertEqual(overshoot.harryState, .onWall)
+        XCTAssertEqual(overshoot.harryY, 72)
+        XCTAssertGreaterThan(overshoot.harryX, 56)
+
+        // 7. Stopping 6 px below a passing floor (feetY=50, harryY=66) and pressing right snaps cleanly up.
+        let low = startAlignedOnLadder()
+        for _ in 0..<17 { low.stepTick(input: InputState(up: true)) }
+        XCTAssertEqual(low.harryState, .onLadder)
+        XCTAssertEqual(low.harryY, 66) // feetY = 50
+        low.stepTick(input: InputState(right: true))
+        XCTAssertEqual(low.harryState, .onWall)
+        XCTAssertEqual(low.harryY, 72)
+        XCTAssertGreaterThan(low.harryX, 56)
     }
 }

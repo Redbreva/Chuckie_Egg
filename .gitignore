@@ -2,5 +2,6 @@
 .DS_Store
 ChuckieEgg_UserGuide.pdf
 assets/AppIcon.icns
+assets/hires/*_trimmed.png
 __pycache__/
 *.pyc

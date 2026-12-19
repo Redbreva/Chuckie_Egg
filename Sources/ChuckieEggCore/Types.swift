@@ -112,6 +112,25 @@ public enum AudioEvent: Equatable, Sendable {
     case extraLife
 }
 
+public enum PickupKind: Sendable {
+    case egg
+    case grain
+}
+
+public struct PickupEvent: Sendable {
+    public let kind: PickupKind
+    public let x: Int
+    public let y: Int
+    public let points: Int
+
+    public init(kind: PickupKind, x: Int, y: Int, points: Int) {
+        self.kind = kind
+        self.x = x
+        self.y = y
+        self.points = points
+    }
+}
+
 public struct GameSnapshot: Sendable {
     public let phase: GamePhase
     public let activePlayer: Int

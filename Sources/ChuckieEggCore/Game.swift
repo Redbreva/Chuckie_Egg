@@ -38,6 +38,8 @@ public final class ChuckieEggGame {
     public private(set) var harryFallScaledVY: Int = 0
     public private(set) var harrySpriteName: String = "harry_walk_right_0"
     private var harryWalkFrame: Int = 0
+    private var ladderOriginFloorY: Int? = nil
+    private var ladderRegrabCooldown: Int = 0
 
     // Enemies
     public private(set) var chickens: [Chicken] = []
@@ -61,6 +63,7 @@ public final class ChuckieEggGame {
     // Fixed-timestep accumulator (33.33 Hz)
     private var accumulator: Double = 0
     public private(set) var pendingAudio: [AudioEvent] = []
+    public private(set) var pendingPickups: [PickupEvent] = []
 
     public init(highScores: HighScores = HighScores()) {
         self.highScores = highScores
@@ -74,6 +77,11 @@ public final class ChuckieEggGame {
     public func consumeAudioEvents() -> [AudioEvent] {
         defer { pendingAudio.removeAll(keepingCapacity: true) }
         return pendingAudio
+    }
+
+    public func consumePickupEvents() -> [PickupEvent] {
+        defer { pendingPickups.removeAll(keepingCapacity: true) }
+        return pendingPickups
     }
 
     public var snapshot: GameSnapshot {
@@ -224,6 +232,8 @@ public final class ChuckieEggGame {
         harryFallScaledVY = 0
         harryWalkFrame = 0
         harrySpriteName = "harry_walk_right_0"
+        ladderOriginFloorY = nil
+        ladderRegrabCooldown = 0
     }
 
     private func loadScenarioBoard(for lv: Int, playerIndex: Int) {
@@ -370,18 +380,27 @@ public final class ChuckieEggGame {
         harryBoardY = feetY / 8
         harryCellY = feetY & 7
 
+        if ladderRegrabCooldown > 0 {
+            if dx == 0 {
+                ladderRegrabCooldown = 0
+            } else {
+                ladderRegrabCooldown -= 1
+            }
+        }
+
         switch harryState {
         case .onWall:
             if jumpPressed {
                 startJump(dx: dx)
                 return
             }
-            if dy != 0 && (harryCellX >= 2 && harryCellX <= 4) {
+            if ladderRegrabCooldown == 0 && dy != 0 && (harryCellX >= 2 && harryCellX <= 4) {
                 let targetCell = (dy > 0)
                     ? readBoard(x: harryBoardX, y: harryBoardY + 2)
                     : readBoard(x: harryBoardX, y: harryBoardY - 1)
                 if (targetCell & 2) != 0 {
                     // Gently snap onto ladder center x
+                    ladderOriginFloorY = harryBoardY
                     harryX = harryBoardX * 8
                     harryBoardX = max(0, min(19, (harryX + 3) / 8))
                     harryCellX = 3
@@ -408,8 +427,12 @@ public final class ChuckieEggGame {
 
         case .onLadder:
             if jumpPressed {
+                ladderOriginFloorY = nil
                 startJump(dx: dx)
                 return
+            }
+            if let origin = ladderOriginFloorY, (dy == 0 || abs(feetY - (origin * 8)) >= 8) {
+                ladderOriginFloorY = nil
             }
             if dx != 0, let targetBoardY = ladderDismountTargetY(feetY: feetY, dy: dy) {
                 harryY = targetBoardY * 8 + 16
@@ -417,6 +440,8 @@ public final class ChuckieEggGame {
                 harryCellY = 0
                 harryState = .onWall
                 harryFacing = dx
+                ladderOriginFloorY = nil
+                ladderRegrabCooldown = 10
                 let stepDx = isHorizontalBlocked(dx: dx) ? 0 : dx
                 applyHarryMove(dx: stepDx, dy: 0)
                 return
@@ -570,7 +595,7 @@ public final class ChuckieEggGame {
     }
 
     private func ladderDismountTargetY(feetY: Int, dy: Int) -> Int? {
-        let candidates = [harryBoardY, harryBoardY + 1]
+        let candidates = [harryBoardY - 1, harryBoardY, harryBoardY + 1]
         var bestY: Int?
         var bestAbsDelta = Int.max
         let tiePrefer = (dy > 0) ? (harryBoardY + 1) : harryBoardY
@@ -581,9 +606,11 @@ public final class ChuckieEggGame {
                 continue
             }
             let delta = candidateBoardY * 8 - feetY
-            guard abs(delta) <= 4 else { continue }
-            if dy > 0 && delta < 0 { continue }
-            if dy < 0 && delta > 0 { continue }
+            guard abs(delta) <= 6 else { continue }
+            if candidateBoardY == ladderOriginFloorY {
+                if dy > 0 && delta < 0 { continue }
+                if dy < 0 && delta > 0 { continue }
+            }
 
             let absDelta = abs(delta)
             if absDelta < bestAbsDelta || (absDelta == bestAbsDelta && candidateBoardY == tiePrefer) {
@@ -657,6 +684,7 @@ public final class ChuckieEggGame {
             let pts = min(10, (levelIndex >> 2) + 1) * 100
             addScore(pts)
             pendingAudio.append(.egg)
+            pendingPickups.append(PickupEvent(kind: .egg, x: x, y: y, points: pts))
         } else if (cell & 8) != 0 {
             let grainIdx = Int(cell >> 4)
             writeBoard(x: x, y: y, value: cell & 0x03)
@@ -666,6 +694,7 @@ public final class ChuckieEggGame {
             addScore(ChuckieData.grainPoints)
             clockStopTimer = ChuckieData.grainClockStopTicks
             pendingAudio.append(.grain)
+            pendingPickups.append(PickupEvent(kind: .grain, x: x, y: y, points: ChuckieData.grainPoints))
         }
     }
 

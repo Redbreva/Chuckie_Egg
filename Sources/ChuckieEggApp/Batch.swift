@@ -26,9 +26,10 @@ struct SpriteBatch {
         items.reserveCapacity(8000)
     }
 
-    mutating func sprite(_ name: String, x: Float, y: Float, w: Float, h: Float, rotation: Float = 0, color c: RGBA = RGBA(1, 1, 1, 1)) {
+    mutating func sprite(_ name: String, x: Float, y: Float, w: Float, h: Float, rotation: Float = 0, flipX: Bool = false, color c: RGBA = RGBA(1, 1, 1, 1)) {
         let r = atlas.rect(name)
-        items.append(SpriteInstance(posSize: SIMD4(x, y, w, h), uv: r.uv, color: c, extra: SIMD4(rotation, 0, 0, 0)))
+        let uv = flipX ? SIMD4(r.uv.z, r.uv.y, r.uv.x, r.uv.w) : r.uv
+        items.append(SpriteInstance(posSize: SIMD4(x, y, w, h), uv: uv, color: c, extra: SIMD4(rotation, 0, 0, 0)))
     }
 
     /// Stretches a sprite between two points (beams, cables, streaks).

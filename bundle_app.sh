@@ -19,8 +19,8 @@ if [[ ! -x "$BIN_PATH" ]]; then
 fi
 
 APP_NAME="ChuckieEgg.app"
-VERSION="0.1.0"
-BUILD_NUM="1"
+VERSION="0.2.0"
+BUILD_NUM="2"
 
 WORK="$(mktemp -d)"
 APP="$WORK/$APP_NAME"
@@ -30,7 +30,7 @@ cp "$BIN_PATH" "$APP/Contents/MacOS/ChuckieEggApp"
 chmod +x "$APP/Contents/MacOS/ChuckieEggApp"
 
 mkdir -p assets
-if [[ ! -f "assets/AppIcon.png" ]]; then
+if [[ ! -f "assets/AppIcon.png" || "$BIN_PATH" -nt "assets/AppIcon.png" ]]; then
     "$BIN_PATH" --icon "assets/AppIcon.png"
 fi
 

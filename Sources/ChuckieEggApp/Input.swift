@@ -2,6 +2,7 @@ import AppKit
 import ChuckieEggCore
 import CoreHaptics
 import GameController
+import simd
 
 enum ControlMode: String, CaseIterable {
     case keys, joystick
@@ -44,6 +45,25 @@ final class InputManager {
     private var controller: GCController?
     private var haptics: CHHapticEngine?
     private var prevButtons: [String: Bool] = [:]
+    private var lastLight = SIMD3<Float>(-1, -1, -1)
+
+    func updateControllerFeedback(duckLoose: Bool, clockFrozen: Bool, lowTime: Bool, active: Bool, time: Double) {
+        guard controllerEnabled, let c = controller, let light = c.light else { return }
+        let col: SIMD3<Float>
+        if !active {
+            col = SIMD3(1.0, 0.72, 0.22)
+        } else if (duckLoose || lowTime) && Int(time * 5.0) % 2 == 0 {
+            col = SIMD3(1.0, 0.14, 0.08)
+        } else if clockFrozen {
+            col = SIMD3(0.22, 0.88, 1.0)
+        } else {
+            col = SIMD3(1.0, 0.76, 0.18)
+        }
+        if simd_distance(col, lastLight) > 0.05 {
+            light.color = GCColor(red: col.x, green: col.y, blue: col.z)
+            lastLight = col
+        }
+    }
 
     init() {
         NotificationCenter.default.addObserver(forName: .GCControllerDidConnect, object: nil, queue: .main) { [weak self] _ in
@@ -230,10 +250,13 @@ final class InputManager {
             if let pad = controller?.extendedGamepad {
                 let x = pad.leftThumbstick.xAxis.value
                 let y = pad.leftThumbstick.yAxis.value
-                if x < -0.25 || pad.dpad.left.isPressed { state.left = true }
-                if x > 0.25 || pad.dpad.right.isPressed { state.right = true }
-                if y > 0.25 || pad.dpad.up.isPressed { state.up = true }
-                if y < -0.25 || pad.dpad.down.isPressed { state.down = true }
+                let ax = abs(x), ay = abs(y)
+                let allowH = ax > 0.28 && !(ay > 0.50 && ax < ay * 0.45)
+                let allowV = ay > 0.28 && !(ax > 0.50 && ay < ax * 0.45)
+                if (allowH && x < 0) || pad.dpad.left.isPressed { state.left = true }
+                if (allowH && x > 0) || pad.dpad.right.isPressed { state.right = true }
+                if (allowV && y > 0) || pad.dpad.up.isPressed { state.up = true }
+                if (allowV && y < 0) || pad.dpad.down.isPressed { state.down = true }
                 if pad.buttonA.isPressed || pad.buttonB.isPressed || pad.rightTrigger.value > 0.25 || pad.rightShoulder.isPressed {
                     state.jump = true
                 }

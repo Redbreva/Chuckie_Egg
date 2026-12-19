@@ -90,6 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
     var window: NSWindow!
     var scene: GameScene?
     var input: InputManager?
+    private var modeMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -115,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
 
         let rect = NSRect(origin: .zero, size: winSize)
         window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Chuckie Egg — BBC Micro (1983) v\(ChuckieData.version)"
+        window.title = "Chuckie Egg — 2027 Hi-Res & BBC Micro (1983)"
         window.backgroundColor = .black
         window.contentMinSize = NSSize(width: 640, height: 520)
         window.contentAspectRatio = FrameLayout.logical
@@ -142,6 +143,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         window?.toggleFullScreen(nil)
     }
 
+    func updateDisplayModeMenu() {
+        guard let dm = scene?.displayMode else { return }
+        modeMenuItem?.title = (dm == .modern) ? "Switch to BBC Micro MODE 2 (F12)" : "Switch to 2027 Hi-Res Picture (F12)"
+    }
+
     private func buildMenu() {
         let mainMenu = NSMenu()
         let appItem = NSMenuItem()
@@ -156,13 +162,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         let viewMenu = NSMenu(title: "View")
         let fsItem = viewMenu.addItem(withTitle: "Toggle Full Screen", action: #selector(menuFullScreen), keyEquivalent: "f")
         fsItem.keyEquivalentModifierMask = [.command, .control]
+        let dmItem = viewMenu.addItem(withTitle: "Switch to BBC Micro MODE 2 (F12)", action: #selector(menuToggleMode), keyEquivalent: "g")
+        dmItem.keyEquivalentModifierMask = [.command]
+        self.modeMenuItem = dmItem
         viewItem.submenu = viewMenu
         mainMenu.addItem(viewItem)
 
         NSApp.mainMenu = mainMenu
+        updateDisplayModeMenu()
     }
 
     @objc private func menuFullScreen() { toggleFullScreen() }
+    @objc private func menuToggleMode() { scene?.cycleDisplayMode() }
 }
 
 // CLI dispatch (--icon, --snapshot)

@@ -2,6 +2,7 @@ import AppKit
 import ChuckieEggCore
 import CoreGraphics
 import CoreText
+import ImageIO
 import Metal
 import simd
 
@@ -44,8 +45,8 @@ struct GlyphEntry {
 
 final class Atlas {
     let texture: MTLTexture
-    let width = 2048
-    let height = 2048
+    let width = 4096
+    let height = 4096
     private var entries: [String: AtlasRect] = [:]
     var glyphs: [FontStyle: [Character: GlyphEntry]] = [:]
 
@@ -65,9 +66,11 @@ final class Atlas {
         guard let tex = device.makeTexture(descriptor: desc) else { return nil }
         self.texture = tex
 
-        // 1. Solid white & soft dot sprites
+        // 1. Procedural utility & FX textures
         packSolid(name: "white", w: 16, h: 16, r: 255, g: 255, b: 255, a: 255)
-        packDot(name: "dot", size: 64)
+        packDot(name: "dot", size: 96)
+        packRing(name: "ring", size: 128)
+        packSpark(name: "spark", size: 96)
 
         // 2. Pack all 54 verified BBC Micro MODE 2 sprites tinted with their exact physical RGB palette
         var palByLogical: [Int: (UInt8, UInt8, UInt8)] = [:]
@@ -79,7 +82,14 @@ final class Atlas {
             packBitmap(name: name, sp: sp, rgb: rgb)
         }
 
-        // 3. Pack font glyphs for shared BBCFrame, Batch, overlays, and UI
+        // 3. Pack embedded 2027 Hi-Res sprites + title hero art
+        for name in SpriteBankData.atlasNames {
+            if let data = SpriteBankData.pngData(named: name) {
+                packPNG(name: name, data: data)
+            }
+        }
+
+        // 4. Pack font glyphs for shared BBCFrame, Batch, overlays, and UI
         let chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~·✕○←→↑↓⌃⌘"
         for style in FontStyle.allCases {
             var table: [Character: GlyphEntry] = [:]
@@ -98,14 +108,18 @@ final class Atlas {
         entries[name] ?? entries["white"]!
     }
 
+    func has(_ name: String) -> Bool {
+        entries[name] != nil
+    }
+
     private func alloc(w: Int, h: Int) -> (Int, Int) {
-        if curX + w + 2 > width {
+        if curX + w + 4 > width {
             curX = 2
-            curY += rowH + 2
+            curY += rowH + 4
             rowH = 0
         }
         let x = curX, y = curY
-        curX += w + 2
+        curX += w + 4
         if h > rowH { rowH = h }
         return (x, y)
     }
@@ -144,6 +158,63 @@ final class Atlas {
             }
         }
         _ = register(name: name, x: ox, y: oy, w: size, h: size)
+    }
+
+    private func packRing(name: String, size: Int) {
+        let (ox, oy) = alloc(w: size, h: size)
+        let c = Float(size - 1) * 0.5
+        for y in 0..<size {
+            for x in 0..<size {
+                let dx = (Float(x) - c) / c, dy = (Float(y) - c) / c
+                let d = sqrtf(dx * dx + dy * dy)
+                let ring = expf(-powf((d - 0.72) / 0.14, 2.0))
+                let a = UInt8(max(0, min(255, ring * 255)))
+                let i = ((oy + y) * width + (ox + x)) * 4
+                buf[i] = a; buf[i + 1] = a; buf[i + 2] = a; buf[i + 3] = a
+            }
+        }
+        _ = register(name: name, x: ox, y: oy, w: size, h: size)
+    }
+
+    private func packSpark(name: String, size: Int) {
+        let (ox, oy) = alloc(w: size, h: size)
+        let c = Float(size - 1) * 0.5
+        for y in 0..<size {
+            for x in 0..<size {
+                let dx = abs(Float(x) - c) / c, dy = abs(Float(y) - c) / c
+                let core = expf(-(dx * dx + dy * dy) * 22.0)
+                let rays = max(expf(-dx * 16.0 - dy * 3.0), expf(-dy * 16.0 - dx * 3.0))
+                let v = max(core, rays * 0.9)
+                let a = UInt8(max(0, min(255, v * 255)))
+                let i = ((oy + y) * width + (ox + x)) * 4
+                buf[i] = a; buf[i + 1] = a; buf[i + 2] = a; buf[i + 3] = a
+            }
+        }
+        _ = register(name: name, x: ox, y: oy, w: size, h: size)
+    }
+
+    private func packPNG(name: String, data: Data) {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return }
+        let w = cg.width, h = cg.height
+        guard w > 0, h > 0, curY + h + 4 <= height else { return }
+        let (ox, oy) = alloc(w: w, h: h)
+        let cs = CGColorSpaceCreateDeviceRGB()
+        var cell = [UInt8](repeating: 0, count: w * h * 4)
+        if let ctx = CGContext(
+            data: &cell, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+            space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) {
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            for y in 0..<h {
+                let dstRow = ((oy + y) * width + ox) * 4
+                let srcRow = y * w * 4
+                for x in 0..<(w * 4) {
+                    buf[dstRow + x] = cell[srcRow + x]
+                }
+            }
+            _ = register(name: name, x: ox, y: oy, w: w, h: h)
+        }
     }
 
     private func packBitmap(name: String, sp: SpriteBitmap, rgb: (UInt8, UInt8, UInt8)) {
