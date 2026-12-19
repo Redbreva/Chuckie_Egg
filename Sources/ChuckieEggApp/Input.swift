@@ -71,6 +71,11 @@ final class InputManager {
         if controller == nil { pickController() }
     }
 
+    var hasController: Bool {
+        if controller == nil { pickController() }
+        return controller != nil
+    }
+
     private func setupHaptics() {
         haptics?.stop()
         haptics = nil

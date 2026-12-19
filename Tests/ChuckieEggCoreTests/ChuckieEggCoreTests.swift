@@ -175,4 +175,62 @@ final class ChuckieEggCoreTests: XCTestCase {
         XCTAssertNotEqual(savedX, g.harryX)
         XCTAssertNotEqual(savedY, g.harryY)
     }
+
+    func testLadderDismountOntoPassingLevelSnapsCleanly() {
+        func startAlignedOnLadder() -> ChuckieEggGame {
+            let g = makeGame()
+            g.startNewGame(playerCount: 1)
+            for _ in 0..<45 { g.stepTick(input: InputState()) }
+            // Walk left from spawn x=60 to tall ladder center at x=56 (cell 7, cellX=3)
+            for _ in 0..<4 { g.stepTick(input: InputState(left: true)) }
+            return g
+        }
+
+        // 1. Climb to feetY=52 (4 px below Level 1's y=6 floor surface at feetY=56, harryY=72)
+        //    and press right with dy=0 -> snaps cleanly onto y=6 (.onWall, harryY=72, x>56).
+        let below = startAlignedOnLadder()
+        for _ in 0..<18 { below.stepTick(input: InputState(up: true)) }
+        XCTAssertEqual(below.harryState, .onLadder)
+        XCTAssertEqual(below.harryY, 68) // feetY = 52
+        below.stepTick(input: InputState(right: true))
+        XCTAssertEqual(below.harryState, .onWall)
+        XCTAssertEqual(below.harryY, 72)
+        XCTAssertGreaterThan(below.harryX, 56)
+
+        // 2. Climb to feetY=58 (2 px above floor surface) and press right with dy=0 -> snaps down cleanly.
+        let above = startAlignedOnLadder()
+        for _ in 0..<21 { above.stepTick(input: InputState(up: true)) }
+        XCTAssertEqual(above.harryState, .onLadder)
+        XCTAssertEqual(above.harryY, 74) // feetY = 58
+        above.stepTick(input: InputState(right: true))
+        XCTAssertEqual(above.harryState, .onWall)
+        XCTAssertEqual(above.harryY, 72)
+        XCTAssertGreaterThan(above.harryX, 56)
+
+        // 3. Pressing right in open ladder shaft (feetY=32, no floor within +/-4 px) stays on ladder.
+        let shaft = startAlignedOnLadder()
+        for _ in 0..<8 { shaft.stepTick(input: InputState(up: true)) }
+        XCTAssertEqual(shaft.harryState, .onLadder)
+        XCTAssertEqual(shaft.harryY, 48) // feetY = 32
+        shaft.stepTick(input: InputState(right: true))
+        XCTAssertEqual(shaft.harryState, .onLadder)
+        XCTAssertEqual(shaft.harryX, 56)
+
+        // 4. Holding up + right immediately after starting climb (feetY=18) keeps climbing (no yank back to y=1)
+        //    and peels off cleanly onto y=6 (harryY=72) upon reaching it.
+        let peel = startAlignedOnLadder()
+        peel.stepTick(input: InputState(up: true))
+        XCTAssertEqual(peel.harryState, .onLadder)
+        XCTAssertEqual(peel.harryY, 34) // feetY = 18
+        peel.stepTick(input: InputState(right: true, up: true))
+        XCTAssertEqual(peel.harryState, .onLadder)
+        XCTAssertEqual(peel.harryY, 36) // feetY = 20
+        for _ in 0..<22 {
+            peel.stepTick(input: InputState(right: true, up: true))
+            if peel.harryState == .onWall { break }
+        }
+        XCTAssertEqual(peel.harryState, .onWall)
+        XCTAssertEqual(peel.harryY, 72)
+        XCTAssertGreaterThan(peel.harryX, 56)
+    }
 }

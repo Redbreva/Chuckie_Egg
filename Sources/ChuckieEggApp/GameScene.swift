@@ -62,7 +62,10 @@ final class GameScene {
         self.game = game
 
         let savedCtrl = UserDefaults.standard.string(forKey: "controlMode")
-        let initialCtrl = savedCtrl.flatMap(ControlMode.init(rawValue:)) ?? .keys
+        var initialCtrl = savedCtrl.flatMap(ControlMode.init(rawValue:)) ?? .keys
+        if initialCtrl == .joystick && !input.hasController {
+            initialCtrl = .keys
+        }
         self.controlMode = initialCtrl
         input.setDevices(controller: initialCtrl == .joystick)
 
@@ -95,7 +98,8 @@ final class GameScene {
         let f5State: StripKey.State = isTitle ? (activePage == .scores ? .on : .normal) : .dim
         let f6State: StripKey.State = isTitle ? (activePage == .controls ? .on : .normal) : .dim
         let f7State: StripKey.State = isTitle ? (activePage == .briefing ? .on : .normal) : .dim
-        let f8State: StripKey.State = (isTitle || isPaused) ? .normal : .dim
+        let f8Available = (isTitle || isPaused) && input.hasController
+        let f8State: StripKey.State = f8Available ? (controlMode == .joystick ? .on : .normal) : .dim
         let f9State: StripKey.State = isTitle ? .normal : .dim
         let f11State: StripKey.State = isTitle ? .dim : .normal
 
@@ -143,7 +147,7 @@ final class GameScene {
         case 7:
             if game.phase == .title { activePage = (activePage == .briefing) ? nil : .briefing }
         case 8:
-            if game.phase == .title || game.phase == .paused {
+            if (game.phase == .title || game.phase == .paused) && input.hasController {
                 controlMode = (controlMode == .keys) ? .joystick : .keys
             }
         case 9:
@@ -176,6 +180,9 @@ final class GameScene {
 
     func update(dt: Double, into frame: FrameData) {
         animTime += dt
+        if controlMode == .joystick && !input.hasController {
+            controlMode = .keys
+        }
         input.setDevices(controller: controlMode == .joystick)
 
         for (code, fNum) in KeyStrip.fKeyCodes {
@@ -527,7 +534,7 @@ final class GameScene {
                 b.text(row.0, x: 140, y: y, size: 17, style: .micro, align: .left, color: Self.bbcGreen)
                 b.text(row.1, x: 420, y: y, size: 17, style: .micro, align: .left, color: Self.bbcWhite)
             }
-            b.text("F8: \(controlMode.title)  ·  F9: \(playerCount) PLAYER\(playerCount > 1 ? "S" : "")", x: Self.picW * 0.5, y: 122, size: 16, style: .micro, align: .center, color: Self.bbcYellow)
+            b.text("F8: \(controlMode.title)\(input.hasController ? "" : " (NO CONTROLLER)")  ·  F9: \(playerCount) PLAYER\(playerCount > 1 ? "S" : "")", x: Self.picW * 0.5, y: 122, size: 16, style: .micro, align: .center, color: Self.bbcYellow)
         case .briefing:
             b.text("MISSION BRIEFING", x: Self.picW * 0.5, y: 632, size: 30, style: .title, align: .center, color: Self.bbcYellow)
             b.text("COLLECT ALL 12 EGGS BEFORE TIME RUNS OUT!", x: Self.picW * 0.5, y: 586, size: 17, style: .micro, align: .center, color: Self.bbcMagenta)

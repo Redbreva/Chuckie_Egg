@@ -411,14 +411,15 @@ public final class ChuckieEggGame {
                 startJump(dx: dx)
                 return
             }
-            if dx != 0 && harryCellY == 0 {
-                let belowWall = (readBoard(x: harryBoardX, y: harryBoardY - 1) & 1) != 0
-                if belowWall {
-                    harryState = .onWall
-                    harryFacing = dx
-                    applyHarryMove(dx: dx, dy: 0)
-                    return
-                }
+            if dx != 0, let targetBoardY = ladderDismountTargetY(feetY: feetY, dy: dy) {
+                harryY = targetBoardY * 8 + 16
+                harryBoardY = targetBoardY
+                harryCellY = 0
+                harryState = .onWall
+                harryFacing = dx
+                let stepDx = isHorizontalBlocked(dx: dx) ? 0 : dx
+                applyHarryMove(dx: stepDx, dy: 0)
+                return
             }
             dx = 0
             if dy != 0 && harryCellY == 0 {
@@ -443,7 +444,7 @@ public final class ChuckieEggGame {
                 applyHarryMove(dx: dx, dy: dy)
                 return
             }
-            // Grab ladder mid-jump if holding up/down near ladder center
+            // Grab ladder mid-jump if holding up/down near ladder center (with even-parity snap per 6502)
             if (harryCellX >= 2 && harryCellX <= 4) && input.up {
                 let above = readBoard(x: harryBoardX, y: harryBoardY + 1)
                 let above2 = readBoard(x: harryBoardX, y: harryBoardY + 2)
@@ -451,7 +452,8 @@ public final class ChuckieEggGame {
                     harryX = harryBoardX * 8
                     harryState = .onLadder
                     harryFacing = 0
-                    applyHarryMove(dx: 0, dy: dy)
+                    let adjDy = (((harryCellY + dy) & 1) != 0) ? (dy + 1) : dy
+                    applyHarryMove(dx: 0, dy: adjDy)
                     return
                 }
             }
@@ -461,7 +463,8 @@ public final class ChuckieEggGame {
                     harryX = harryBoardX * 8
                     harryState = .onLadder
                     harryFacing = 0
-                    applyHarryMove(dx: 0, dy: dy)
+                    let adjDy = (((harryCellY + dy) & 1) != 0) ? (dy - 1) : dy
+                    applyHarryMove(dx: 0, dy: adjDy)
                     return
                 }
             }
@@ -564,6 +567,31 @@ public final class ChuckieEggGame {
             }
         }
         return false
+    }
+
+    private func ladderDismountTargetY(feetY: Int, dy: Int) -> Int? {
+        let candidates = [harryBoardY, harryBoardY + 1]
+        var bestY: Int?
+        var bestAbsDelta = Int.max
+        let tiePrefer = (dy > 0) ? (harryBoardY + 1) : harryBoardY
+
+        for candidateBoardY in candidates {
+            guard candidateBoardY >= 1,
+                  (readBoard(x: harryBoardX, y: candidateBoardY - 1) & 1) != 0 else {
+                continue
+            }
+            let delta = candidateBoardY * 8 - feetY
+            guard abs(delta) <= 4 else { continue }
+            if dy > 0 && delta < 0 { continue }
+            if dy < 0 && delta > 0 { continue }
+
+            let absDelta = abs(delta)
+            if absDelta < bestAbsDelta || (absDelta == bestAbsDelta && candidateBoardY == tiePrefer) {
+                bestAbsDelta = absDelta
+                bestY = candidateBoardY
+            }
+        }
+        return bestY
     }
 
     private func isHorizontalBlocked(dx: Int) -> Bool {
