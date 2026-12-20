@@ -1,32 +1,37 @@
-# Chuckie Egg — v0.1 (BBC Micro Edition for macOS)
+# Chuckie Egg — v0.2 (2027 Hi-Res & BBC Micro Edition for macOS)
 
-A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game.
+A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode.
 
-> **v0.1 status:** Authentic BBC Micro **MODE 2** edition built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)). Ready for playtesting and feedback before starting Stage 2 (Hi-Res edition).
+> **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
-## Gallery (v0.1)
+## Gallery (v0.2)
 
-| Title screen | Level 1 |
+| 2027 Hi-Res title screen | Level 1 — 2027 Hi-Res |
 |---|---|
 | ![Title screen](docs/00_title.png) | ![Level 1](docs/04_level1.png) |
 | **Level 3 — Alternating Lifts** | **Level 9 — Mother Duck Released** |
 | ![Level 3 lifts](docs/05_level3_lifts.png) | ![Round 1 duck](docs/06_round1_duck.png) |
+| **Authentic 1983 BBC Micro (F12)** | **Paused (F11 End Game)** |
+| ![BBC Micro mode](docs/08_bbc_micro.png) | ![Paused](docs/07_paused.png) |
 | **High scores (F5)** | **Mission briefing (F7)** |
 | ![High scores](docs/01_high_scores.png) | ![Mission briefing](docs/03_briefing.png) |
-| **Controls (F6)** | **Paused** |
-| ![Controls](docs/02_controls.png) | ![Paused](docs/07_paused.png) |
 
-## What's in v0.1
+## What's in v0.2
 
+- **Live `F12` dual mode:**
+  - **2027 Hi-Res Edition** (default): stylized miniature-diorama barn art (Harry, turquoise ostrich-hens, Mother Duck, golden eggs, grain sheaves, wrought-iron birdcage), animated lanterns, dust/burst particles, and warm HDR lighting.
+  - **Authentic 1983 BBC Micro MODE 2:** exact 4-plane XOR palette and all **54 decoded sprites** including the giant `CHUCKIE EGG` title banner.
 - **Shared BBC frame:** fixed 4:3 picture (`1024 × 768`) above the 12-key red BBC function-key strip (`1024 × 832` window, letterboxed in black on resize or full screen).
-- **100% verified 1983 data:** imported from `ChuckieEgg_BBC_Disassembly/data/` via `tools/import_disassembly_data.py`:
-  - Authentic BBC Micro **MODE 2 4-plane XOR palette** (`Green` walls, `Magenta` ladders/grain, `Yellow` Harry/eggs/lifts/duck/banner, `Cyan` hens).
-  - All **54 decoded sprites** including the giant **`CHUCKIE EGG`** title banner, Harry walk/climb frames, hens walk/climb/eat, duck cage, flying duck, and HUD digits.
-  - All **8 classic scenarios** (`20×25` boards, 12 eggs each), including alternating vertical lifts on **Levels 3–7**.
-  - Verified **~33.3 Hz** game loop, **5 lives** per player (**1–4 players** via `F9`), extra life every **10,000** points, egg scoring (`100`–`1,000` scaling every 4 levels), grain (`50` pts + **20-tick** bonus clock freeze), exact bird hitboxes, Round 0→4+ progression, and `"A&F"` / `1,000` default high scores.
-- **SN76489-style audio (`AVAudioEngine`):** footsteps, ladder ticks, jump/fall pitch sweeps, egg/grain chirps, bonus countdown blips, extra-life chime, and the exact 16-note `dead_tune` melody.
-- **Controls (`F8`):** **KEYS** (default) or **JOYSTICK** when a controller is connected (dimmed on `KEYS` otherwise; DualSense / Xbox with `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share`/`✕`/`○` pause/resume, and **CoreHaptics** death rumble + subtle pickup kicks).
-- **Reserved for Stage 2 (dimmed in v0.1):** `F4` Music, `F12` Hi-Res mode.
+- **100% verified 1983 gameplay:** imported from `ChuckieEgg_BBC_Disassembly/data/` via `tools/import_disassembly_data.py` — all **8 scenarios** (including alternating lifts on **Levels 3–7**), ~33.3 Hz game loop, **5 lives** per player, extra life every **10,000** points, egg scoring (`100`–`1,000`), grain (`50` pts + brief clock freeze), exact bird hitboxes, Round 0→4+ progression, and `"A&F"` / `1,000` default high scores.
+- **Turn-based multiplayer (`F9`: 1P–4P):**
+  - Classic **pass-and-play (hot-seat)** sharing a single keyboard or controller — one player plays at a time.
+  - Each player keeps their own separate **score**, **5 lives**, **level number**, and partially cleared egg/grain state.
+  - Losing a life rotates to the next player with lives remaining via the **`GET READY — PLAYER X · LEVEL Y`** handover card; once all players finish, qualifying players enter their high-score initials in turn.
+- **Audio (`AVAudioEngine`, `F3` SFX / `F4` Music):** warm acoustic-style Hi-Res soundtrack (no square waves) and SFX with stereo reverb, plus authentic SN76489-style chip SFX in BBC Micro mode.
+- **Controls (`F8`):** always labelled **`KEYS`** or **`JOYSTICK`** (dimmed when no controller is connected). DualSense / Xbox controllers support `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share` pause/resume, light-bar alerts, and **CoreHaptics** rumble.
+  - **Disconnect protection:** if a controller disconnects or runs flat mid-game, Chuckie Egg **auto-pauses** and automatically restores `JOYSTICK` on reconnect.
+  - **Low-battery warning:** pops a non-blocking banner on startup, `F8` selection, reconnect, and every 90 s during play while discharging at ≤ 20%, and displays the exact battery % on the **`F6` Controls** and **`PAUSED`** status lines (`JOYSTICK (80%)` / `JOYSTICK (CHARGING 80%)`).
+- **Clear mid-game exit (`F11`):** labelled **`END GAME` / `TITLE`** during gameplay and pause, and mirrored in the macOS **`Game`** menu (**Pause / Resume (F2)** and **End Current Game (F11)**).
 
 ## Building & Testing
 
@@ -34,7 +39,7 @@ A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software
 # Re-import 1983 data from ../ChuckieEgg_BBC_Disassembly/data/
 python3 tools/import_disassembly_data.py
 
-# Run unit tests (12/12 deterministic 6502 rules tests)
+# Run unit tests (13/13 deterministic 6502 rules tests)
 ./run_tests.sh
 
 # Build & ad-hoc sign ~/Developer/Builds/ChuckieEgg/ChuckieEgg.app
@@ -44,4 +49,4 @@ python3 tools/import_disassembly_data.py
 python3 docs/guide/build_guide.py
 ```
 
-The playable release bundle and PDF are also surfaced in `~/Documents/Programming Projects/Games/Chuckie Egg/`.
+The playable release bundle and 4-page PDF guide are surfaced in `~/Documents/Programming Projects/Games/Chuckie Egg/`.

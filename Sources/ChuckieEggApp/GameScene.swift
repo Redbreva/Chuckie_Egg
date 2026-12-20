@@ -167,13 +167,6 @@ final class GameScene {
         let f11State: StripKey.State = isTitle ? .dim : .normal
         let f12State: StripKey.State = (displayMode == .modern) ? .on : .normal
 
-        let f8Status: String
-        if controlMode == .joystick, let bat = input.controllerBattery {
-            f8Status = bat.isCharging ? "CHG \(bat.percent)%" : "JOY \(bat.percent)%"
-        } else {
-            f8Status = controlMode.title
-        }
-
         return [
             StripKey(label: "F1", title: f1Label, state: f1State),
             StripKey(label: "F2", title: "PAUSE", status: isPaused ? "ON" : "", state: f2State),
@@ -182,7 +175,7 @@ final class GameScene {
             StripKey(label: "F5", title: "HI-SCORES", state: f5State),
             StripKey(label: "F6", title: "CONTROLS", state: f6State),
             StripKey(label: "F7", title: "BRIEFING", state: f7State),
-            StripKey(label: "F8", title: "CONTROL", status: f8Status, state: f8State),
+            StripKey(label: "F8", title: "CONTROL", status: controlMode.title, state: f8State),
             StripKey(label: "F9", title: "PLAYERS", status: "\(playerCount)P", state: f9State),
             StripKey(label: "F10", title: "FULLSCRN", state: .normal),
             (isPlaying || isPaused)
@@ -1060,7 +1053,7 @@ final class GameScene {
                 b.text(row.0, x: 120, y: y, size: 17, style: .micro, align: .left, color: hiRes ? color(0.68, 0.96, 0.44) : Self.bbcGreen)
                 b.text(row.1, x: 420, y: y, size: 17, style: .micro, align: .left, color: Self.bbcWhite)
             }
-            b.text("F8: \(controlMode.title)\(input.hasController ? "" : " (NO CONTROLLER)")  ·  F9: \(playerCount) PLAYER\(playerCount > 1 ? "S" : "")", x: Self.picW * 0.5, y: 122, size: 16, style: .micro, align: .center, color: Self.bbcYellow)
+            b.text("F8: \(f8ControlStatus(showNoController: true))  ·  F9: \(playerCount) PLAYER\(playerCount > 1 ? "S" : "")", x: Self.picW * 0.5, y: 122, size: 16, style: .micro, align: .center, color: Self.bbcYellow)
         case .briefing:
             b.text("MISSION BRIEFING", x: Self.picW * 0.5, y: 632, size: 30, style: .title, align: .center, color: Self.bbcYellow)
             b.text("COLLECT ALL 12 EGGS BEFORE TIME RUNS OUT!", x: Self.picW * 0.5, y: 586, size: 17, style: .micro, align: .center, color: hiRes ? color(1.0, 0.78, 0.34) : Self.bbcMagenta)
@@ -1109,8 +1102,18 @@ final class GameScene {
         b.text(nameBuffer + cursor, x: Self.picW * 0.5, y: 276, size: 26, style: .micro, align: .center, color: Self.bbcYellow)
     }
 
+    private func f8ControlStatus(showNoController: Bool) -> String {
+        if controlMode == .joystick, let bat = input.controllerBattery {
+            return bat.isCharging ? "JOYSTICK (CHARGING \(bat.percent)%)" : "JOYSTICK (\(bat.percent)%)"
+        }
+        if showNoController && !input.hasController {
+            return "\(controlMode.title) (NO CONTROLLER)"
+        }
+        return controlMode.title
+    }
+
     private func drawPausedOverlay(hiRes: Bool, into b: inout SpriteBatch) {
-        let statusLine = "F8: \(controlMode.title)  ·  F12: \(displayMode.title)  ·  P\(game.activePlayer + 1)/\(game.totalPlayers)"
+        let statusLine = "F8: \(f8ControlStatus(showNoController: false))  ·  F12: \(displayMode.title)  ·  P\(game.activePlayer + 1)/\(game.totalPlayers)"
         let endGameCol = hiRes ? color(1.0, 0.78, 0.30) : Self.bbcYellow
         switch controllerBanner {
         case .disconnected:
