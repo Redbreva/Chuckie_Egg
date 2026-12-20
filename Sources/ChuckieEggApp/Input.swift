@@ -36,6 +36,12 @@ enum K {
     static let ctrl: UInt16 = 59
 }
 
+struct ControllerBatteryStatus: Equatable {
+    let percent: Int      // 0...100
+    let isCharging: Bool
+    var isLow: Bool { !isCharging && percent <= 20 }
+}
+
 final class InputManager {
     private var keys = Set<UInt16>()
     private var pressedThisFrame = Set<UInt16>()
@@ -101,6 +107,16 @@ final class InputManager {
             pickController()
         }
         return controller != nil
+    }
+
+    var controllerBattery: ControllerBatteryStatus? {
+        guard hasController, let bat = controller?.battery,
+              bat.batteryState != .unknown, bat.batteryLevel >= 0 else {
+            return nil
+        }
+        let pct = max(0, min(100, Int((bat.batteryLevel * 100.0).rounded())))
+        let charging = (bat.batteryState == .charging || bat.batteryState == .full)
+        return ControllerBatteryStatus(percent: pct, isCharging: charging)
     }
 
     private func setupHaptics() {

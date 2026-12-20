@@ -26,6 +26,11 @@ final class GameScene {
     enum ControllerPauseBanner { case none, disconnected, reconnected }
     private var controllerBanner: ControllerPauseBanner = .none
     private var preferredJoystick: Bool
+    private var lowBatteryToastTimer: Double = 0
+    private var lowBatteryToastPercent: Int = 0
+    private var nextBatteryCheckAt: Double = 0
+    private let lowBatteryRepeatInterval: Double = 90.0
+    private let lowBatteryToastDuration: Double = 4.5
 
     var controlMode: ControlMode {
         didSet {
@@ -38,6 +43,28 @@ final class GameScene {
         UserDefaults.standard.set(mode.rawValue, forKey: "controlMode")
         controlMode = mode
         controllerBanner = .none
+        if mode == .joystick {
+            checkControllerBattery(force: true)
+        } else {
+            lowBatteryToastTimer = 0
+        }
+    }
+
+    private func checkControllerBattery(force: Bool) {
+        guard controlMode == .joystick else {
+            lowBatteryToastTimer = 0
+            return
+        }
+        if let bat = input.controllerBattery, bat.isLow {
+            if force || animTime >= nextBatteryCheckAt {
+                lowBatteryToastPercent = bat.percent
+                lowBatteryToastTimer = lowBatteryToastDuration
+                nextBatteryCheckAt = animTime + lowBatteryRepeatInterval
+            }
+        } else {
+            lowBatteryToastTimer = 0
+            nextBatteryCheckAt = animTime + 15.0
+        }
     }
     var playerCount: Int = 1 {
         didSet { UserDefaults.standard.set(playerCount, forKey: "playerCount") }
@@ -98,6 +125,9 @@ final class GameScene {
 
         let savedPlayers = UserDefaults.standard.integer(forKey: "playerCount")
         self.playerCount = (1...4).contains(savedPlayers) ? savedPlayers : 1
+        if self.controlMode == .joystick {
+            checkControllerBattery(force: true)
+        }
     }
 
     // MARK: Coordinate Helpers
@@ -137,6 +167,13 @@ final class GameScene {
         let f11State: StripKey.State = isTitle ? .dim : .normal
         let f12State: StripKey.State = (displayMode == .modern) ? .on : .normal
 
+        let f8Status: String
+        if controlMode == .joystick, let bat = input.controllerBattery {
+            f8Status = bat.isCharging ? "CHG \(bat.percent)%" : "JOY \(bat.percent)%"
+        } else {
+            f8Status = controlMode.title
+        }
+
         return [
             StripKey(label: "F1", title: f1Label, state: f1State),
             StripKey(label: "F2", title: "PAUSE", status: isPaused ? "ON" : "", state: f2State),
@@ -145,7 +182,7 @@ final class GameScene {
             StripKey(label: "F5", title: "HI-SCORES", state: f5State),
             StripKey(label: "F6", title: "CONTROLS", state: f6State),
             StripKey(label: "F7", title: "BRIEFING", state: f7State),
-            StripKey(label: "F8", title: "CONTROL", status: controlMode.title, state: f8State),
+            StripKey(label: "F8", title: "CONTROL", status: f8Status, state: f8State),
             StripKey(label: "F9", title: "PLAYERS", status: "\(playerCount)P", state: f9State),
             StripKey(label: "F10", title: "FULLSCRN", state: .normal),
             (isPlaying || isPaused)
@@ -230,8 +267,12 @@ final class GameScene {
 
     func update(dt: Double, into frame: FrameData) {
         animTime += dt
+        if lowBatteryToastTimer > 0 {
+            lowBatteryToastTimer = max(0, lowBatteryToastTimer - dt)
+        }
         if controlMode == .joystick && !input.hasController {
             controlMode = .keys
+            lowBatteryToastTimer = 0
             if game.phase == .playing {
                 game.togglePause()
                 controllerBanner = .disconnected
@@ -241,11 +282,15 @@ final class GameScene {
         } else if preferredJoystick && controlMode == .keys && input.hasController {
             controlMode = .joystick
             input.syncControllerEdges()
+            checkControllerBattery(force: true)
             if game.phase == .paused && controllerBanner == .disconnected {
                 controllerBanner = .reconnected
             }
         }
         input.setDevices(controller: controlMode == .joystick)
+        if controlMode == .joystick && (game.phase == .playing || game.phase == .title) {
+            checkControllerBattery(force: false)
+        }
 
         for (code, fNum) in KeyStrip.fKeyCodes {
             if input.consumePress(code) { pressKey(fNum) }
@@ -475,6 +520,10 @@ final class GameScene {
             }
             drawScoreLine(hiRes: hiRes, into: &hud)
             drawBottomHUD(hiRes: hiRes, into: &hud, sprites: &hudSprites)
+        }
+
+        if lowBatteryToastTimer > 0 {
+            drawLowBatteryPopup(hiRes: hiRes, into: &hud)
         }
 
         frame.world = world.items
@@ -1085,5 +1134,14 @@ final class GameScene {
             b.text("F11 TO END GAME (RETURN TO TITLE)", x: Self.picW * 0.5, y: 320, size: 15, style: .micro, align: .center, color: endGameCol)
             b.text(statusLine, x: Self.picW * 0.5, y: 274, size: 15, style: .micro, align: .center, color: Self.bbcCyan)
         }
+    }
+
+    private func drawLowBatteryPopup(hiRes: Bool, into b: inout SpriteBatch) {
+        let pulse: Float = 0.72 + 0.28 * sinf(Float(animTime) * 8.0)
+        let x: Float = 222, y: Float = 656, w: Float = 580, h: Float = 56
+        b.rect(x: x - 3, y: y - 3, w: w + 6, h: h + 6, color: color(1.0, 0.36, 0.16, pulse))
+        b.rect(x: x, y: y, w: w, h: h, color: color(0.08, 0.02, 0.01, 0.94))
+        b.text("LOW CONTROLLER BATTERY: \(lowBatteryToastPercent)%", x: Self.picW * 0.5, y: 686, size: 16, style: .micro, align: .center, color: color(1.0, 0.42, 0.22))
+        b.text("PLUG IN SOON - GAME AUTO-PAUSES IF IT DIES", x: Self.picW * 0.5, y: 666, size: 11, style: .micro, align: .center, color: Self.bbcWhite)
     }
 }
