@@ -117,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
 
         let rect = NSRect(origin: .zero, size: winSize)
         window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Chuckie Egg — 2027 Hi-Res & BBC Micro (1983)"
+        window.title = "Chuckie Egg"
         window.backgroundColor = .black
         window.contentMinSize = NSSize(width: 640, height: 520)
         window.contentAspectRatio = FrameLayout.logical

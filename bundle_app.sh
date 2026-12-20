@@ -18,7 +18,7 @@ if [[ ! -x "$BIN_PATH" ]]; then
     exit 1
 fi
 
-APP_NAME="ChuckieEgg.app"
+APP_NAME="Chuckie Egg.app"
 VERSION="1.0.0"
 BUILD_NUM="3"
 
@@ -93,7 +93,7 @@ xattr -cr "$APP"
 codesign --force --deep -s - "$APP"
 codesign --verify --deep --strict "$APP"
 
-rm -rf "$BUILD_DIR/$APP_NAME"
+rm -rf "$BUILD_DIR/ChuckieEgg.app" "$BUILD_DIR/$APP_NAME"
 ditto --norsrc --noextattr "$APP" "$BUILD_DIR/$APP_NAME"
 xattr -dr com.apple.FinderInfo "$BUILD_DIR/$APP_NAME" 2>/dev/null || true
 rm -rf "$WORK"

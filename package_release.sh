@@ -5,7 +5,7 @@ VERSION="${1:-1.0}"
 NAME="ChuckieEgg-v${VERSION}-macOS-arm64"
 BUILD_DIR="${CHUCKIE_BUILD_DIR:-$HOME/Developer/Builds/ChuckieEgg}"
 DIST="$BUILD_DIR/dist"
-APP="$BUILD_DIR/ChuckieEgg.app"
+APP="$BUILD_DIR/Chuckie Egg.app"
 
 ./bundle_app.sh
 python3 docs/guide/build_guide.py
@@ -16,7 +16,7 @@ rm -f "$DIST/${NAME}.zip" "$DIST/${NAME}.dmg" "$DIST/SHA256SUMS-v${VERSION}.txt"
 
 STAGE="$(mktemp -d)"
 mkdir -p "$STAGE/$NAME"
-ditto --norsrc --noextattr "$APP" "$STAGE/$NAME/ChuckieEgg.app"
+ditto --norsrc --noextattr "$APP" "$STAGE/$NAME/Chuckie Egg.app"
 cp "$GUIDE" "$STAGE/$NAME/"
 (cd "$STAGE" && ditto -c -k --norsrc --noextattr --keepParent "$NAME" "$DIST/${NAME}.zip")
 ln -s /Applications "$STAGE/$NAME/Applications"
