@@ -20,9 +20,11 @@ OUT_SWIFT = ROOT / "Sources" / "ChuckieEggApp" / "SpriteBankData.swift"
 
 SPRITE_TARGETS = {
     "hires_harry_walk0": 288,
+    "hires_harry_walk_pass": 288,
     "hires_harry_walk1": 288,
     "hires_harry_climb": 288,
     "hires_hen_walk0": 320,
+    "hires_hen_walk_pass": 320,
     "hires_hen_walk1": 320,
     "hires_hen_eat": 320,
     "hires_hen_climb": 320,
@@ -133,8 +135,8 @@ import UniformTypeIdentifiers
 let dir = URL(fileURLWithPath: CommandLine.arguments[1])
 let outURL = URL(fileURLWithPath: CommandLine.arguments[2])
 let names = [
-    "hires_harry_walk0", "hires_harry_walk1", "hires_harry_climb", "hires_egg",
-    "hires_hen_walk0", "hires_hen_walk1", "hires_hen_eat", "hires_hen_climb",
+    "hires_harry_walk0", "hires_harry_walk_pass", "hires_harry_walk1", "hires_harry_climb", "hires_egg",
+    "hires_hen_walk0", "hires_hen_walk_pass", "hires_hen_walk1", "hires_hen_eat", "hires_hen_climb",
     "hires_duck_up", "hires_duck_down", "hires_grain", "hires_cage", "hires_title_art"
 ]
 let cell = 260, cols = 5, rows = 3

@@ -655,22 +655,24 @@ final class GameScene {
             switch idx {
             case 2, 3:
                 let phase = abs(ch.x) % 8
-                let walkB = (phase >= 4)
-                spriteName = walkB ? "hires_hen_walk1" : "hires_hen_walk0"
                 flipX = true
-                drawW = walkB ? 61 : 46; drawH = 68
+                drawH = 68
                 switch phase {
-                case 0, 1: drawH *= 0.97; bob = 0
-                case 2, 3: drawW *= 0.97; drawH *= 1.03; bob = 2.6; rot = 0.045
-                case 4, 5: bob = 1.6; rot = 0.055
-                default:   drawH *= 0.98; bob = 0.4; rot = 0.02
+                case 0, 1:
+                    spriteName = "hires_hen_walk0"; drawW = 46; drawH *= 0.98; bob = 0
+                case 2, 3:
+                    spriteName = "hires_hen_walk_pass"; drawW = 45; drawH *= 1.02; bob = 2.0; rot = 0.03
+                case 4, 5:
+                    spriteName = "hires_hen_walk1"; drawW = 61; bob = 1.6; rot = 0.045
+                default:
+                    spriteName = "hires_hen_walk_pass"; drawW = 45; drawH *= 0.99; bob = 0.6; rot = 0.015
                 }
             case 4, 5:
-                // Back-view climbing ostrich alternating rungs cleanly!
+                // Back-view Pixar climbing ostrich alternating rungs cleanly! (153x320 -> 33x68)
                 spriteName = "hires_hen_climb"
                 let climbAlt = ((ch.y / 4) & 1) != 0
                 flipX = climbAlt
-                drawW = 36; drawH = 68
+                drawW = 33; drawH = 68
                 bob = climbAlt ? 1.8 : 0.0
                 rot = climbAlt ? 0.035 : -0.035
             case 6, 7:
@@ -687,15 +689,17 @@ final class GameScene {
                 bob = abs(sinf(t * 14.0 + Float(ch.id))) * 1.6
             default:
                 let phase = abs(ch.x) % 8
-                let walkB = (phase >= 4)
-                spriteName = walkB ? "hires_hen_walk1" : "hires_hen_walk0"
                 flipX = false
-                drawW = walkB ? 61 : 46; drawH = 68
+                drawH = 68
                 switch phase {
-                case 0, 1: drawH *= 0.97; bob = 0
-                case 2, 3: drawW *= 0.97; drawH *= 1.03; bob = 2.6; rot = -0.045
-                case 4, 5: bob = 1.6; rot = -0.055
-                default:   drawH *= 0.98; bob = 0.4; rot = -0.02
+                case 0, 1:
+                    spriteName = "hires_hen_walk0"; drawW = 46; drawH *= 0.98; bob = 0
+                case 2, 3:
+                    spriteName = "hires_hen_walk_pass"; drawW = 45; drawH *= 1.02; bob = 2.0; rot = -0.03
+                case 4, 5:
+                    spriteName = "hires_hen_walk1"; drawW = 61; bob = 1.6; rot = -0.045
+                default:
+                    spriteName = "hires_hen_walk_pass"; drawW = 45; drawH *= 0.99; bob = 0.6; rot = -0.015
                 }
             }
             if idx != 4 && idx != 5 {
@@ -704,7 +708,7 @@ final class GameScene {
             b.sprite(spriteName, x: r.cx, y: feetY + drawH * 0.5 + bob - 2, w: drawW, h: drawH, rotation: rot, flipX: flipX)
         }
 
-        // 8. Pixar Hen-House Harry (feet planted squarely, alternating climb, fluid 4-phase stride & idle breathing!)
+        // 8. Pixar Hen-House Harry (feet planted squarely, alternating climb, fluid 4-stage stride & idle breathing!)
         let hideHarry = (game.phase == .harryDying) && (game.tickCount % 4 < 2)
         if !hideHarry {
             let feetY = Self.boardOriginY + Float(game.harryY - 16) * Self.boardScaleY
@@ -731,20 +735,22 @@ final class GameScene {
                 rot = flipX ? (rising ? 0.07 : -0.05) : (rising ? -0.07 : 0.05)
             } else {
                 let phase = abs(game.harryX) % 8
-                let walkB = (phase >= 4)
                 let moving = (game.harrySpriteName != "harry_walk_right_0" && game.harrySpriteName != "harry_walk_left_0") || phase != 0
                 let facingSign: Float = flipX ? 1.0 : -1.0
-                hName = walkB ? "hires_harry_walk1" : "hires_harry_walk0"
-                drawW = walkB ? 40 : 33
                 drawH = 56
                 if moving {
                     switch phase {
-                    case 0, 1: drawH *= 0.97; bob = 0
-                    case 2, 3: drawW *= 0.96; drawH *= 1.03; bob = 2.6; rot = facingSign * 0.045
-                    case 4, 5: bob = 1.4; rot = facingSign * 0.055
-                    default:   drawH *= 0.98; bob = 0.3; rot = facingSign * 0.02
+                    case 0, 1:
+                        hName = "hires_harry_walk0"; drawW = 33; drawH *= 0.98; bob = 0
+                    case 2, 3:
+                        hName = "hires_harry_walk_pass"; drawW = 23; drawH *= 1.02; bob = 2.0; rot = facingSign * 0.03
+                    case 4, 5:
+                        hName = "hires_harry_walk1"; drawW = 40; bob = 1.4; rot = facingSign * 0.045
+                    default:
+                        hName = "hires_harry_walk_pass"; drawW = 23; drawH *= 0.99; bob = 0.4; rot = facingSign * 0.015
                     }
                 } else {
+                    hName = "hires_harry_walk0"; drawW = 33
                     let breath = sinf(t * 2.8)
                     drawH *= (1.0 + breath * 0.015)
                     drawW *= (1.0 - breath * 0.010)

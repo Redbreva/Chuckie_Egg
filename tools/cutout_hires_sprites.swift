@@ -38,6 +38,9 @@ let visionJobs: [(String, String)] = [
     ("mother_duck_boss_sprite_1797757449119.jpg", "hires_duck_up.png"),
     ("mother_duck_boss_sprite_v2_1797757466601.jpg", "hires_duck_down.png"),
     ("golden_grain_sheaf_prop_1797757442197.jpg", "hires_grain.png"),
+    ("ostrich_hen_back_climb_v3_1797797330248.jpg", "hires_hen_climb.png"),
+    ("hen_house_harry_walk_passing_v3_1797797331375.jpg", "hires_harry_walk_pass.png"),
+    ("ostrich_hen_passing_walk_sprite_v2_1797797303516.jpg", "hires_hen_walk_pass.png"),
 ]
 
 for (srcName, dstName) in visionJobs {
