@@ -505,6 +505,9 @@ public final class ChuckieEggGame {
             }
             if dy > 0 && nextCellY >= 8 && (readBoard(x: harryBoardX, y: harryBoardY) & 1) != 0 {
                 harryState = .onWall
+                dy = 8 - harryCellY
+                applyHarryMove(dx: dx, dy: dy)
+                return
             }
             if tryAttachLift(dy: dy) { return }
             if isHorizontalBlocked(dx: dx) {

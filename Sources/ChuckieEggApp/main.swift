@@ -158,6 +158,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
 
+        let gameItem = NSMenuItem()
+        let gameMenu = NSMenu(title: "Game")
+        gameMenu.addItem(withTitle: "Pause / Resume (F2)", action: #selector(menuPauseResume), keyEquivalent: "")
+        gameMenu.addItem(withTitle: "End Current Game (F11)", action: #selector(menuEndGame), keyEquivalent: "")
+        gameItem.submenu = gameMenu
+        mainMenu.addItem(gameItem)
+
         let viewItem = NSMenuItem()
         let viewMenu = NSMenu(title: "View")
         let fsItem = viewMenu.addItem(withTitle: "Toggle Full Screen", action: #selector(menuFullScreen), keyEquivalent: "f")
@@ -172,6 +179,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         updateDisplayModeMenu()
     }
 
+    @objc private func menuPauseResume() { scene?.pressKey(2) }
+    @objc private func menuEndGame() { scene?.pressKey(11) }
     @objc private func menuFullScreen() { toggleFullScreen() }
     @objc private func menuToggleMode() { scene?.cycleDisplayMode() }
 }

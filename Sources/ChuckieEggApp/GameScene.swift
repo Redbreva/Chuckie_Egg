@@ -23,11 +23,21 @@ final class GameScene {
             host?.updateDisplayModeMenu()
         }
     }
+    enum ControllerPauseBanner { case none, disconnected, reconnected }
+    private var controllerBanner: ControllerPauseBanner = .none
+    private var preferredJoystick: Bool
+
     var controlMode: ControlMode {
         didSet {
-            UserDefaults.standard.set(controlMode.rawValue, forKey: "controlMode")
             input.setDevices(controller: controlMode == .joystick)
         }
+    }
+
+    private func setUserControlMode(_ mode: ControlMode) {
+        preferredJoystick = (mode == .joystick)
+        UserDefaults.standard.set(mode.rawValue, forKey: "controlMode")
+        controlMode = mode
+        controllerBanner = .none
     }
     var playerCount: Int = 1 {
         didSet { UserDefaults.standard.set(playerCount, forKey: "playerCount") }
@@ -71,6 +81,7 @@ final class GameScene {
         self.game = game
 
         let savedCtrl = UserDefaults.standard.string(forKey: "controlMode")
+        self.preferredJoystick = (savedCtrl == ControlMode.joystick.rawValue)
         var initialCtrl = savedCtrl.flatMap(ControlMode.init(rawValue:)) ?? .keys
         if initialCtrl == .joystick && !input.hasController {
             initialCtrl = .keys
@@ -137,7 +148,9 @@ final class GameScene {
             StripKey(label: "F8", title: "CONTROL", status: controlMode.title, state: f8State),
             StripKey(label: "F9", title: "PLAYERS", status: "\(playerCount)P", state: f9State),
             StripKey(label: "F10", title: "FULLSCRN", state: .normal),
-            StripKey(label: "F11", title: "TITLE", state: f11State),
+            (isPlaying || isPaused)
+                ? StripKey(label: "F11", title: "END GAME", status: "TITLE", state: f11State)
+                : StripKey(label: "F11", title: "TITLE", state: f11State),
             StripKey(label: "F12", title: "HI-RES", status: displayMode == .modern ? "ON" : "BBC", state: f12State),
         ]
     }
@@ -151,17 +164,20 @@ final class GameScene {
         case 1:
             if game.phase == .title {
                 activePage = nil
+                controllerBanner = .none
                 fx.clear()
                 game.startNewGame(playerCount: playerCount)
                 input.clearFramePresses()
                 input.syncControllerEdges()
             } else if game.phase == .paused {
+                controllerBanner = .none
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
             }
         case 2:
             if game.phase == .playing || game.phase == .paused {
+                if game.phase == .paused { controllerBanner = .none }
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
@@ -178,7 +194,7 @@ final class GameScene {
             if game.phase == .title { activePage = (activePage == .briefing) ? nil : .briefing }
         case 8:
             if (game.phase == .title || game.phase == .paused) && input.hasController {
-                controlMode = (controlMode == .keys) ? .joystick : .keys
+                setUserControlMode((controlMode == .keys) ? .joystick : .keys)
             }
         case 9:
             if game.phase == .title {
@@ -189,6 +205,7 @@ final class GameScene {
         case 11:
             if game.phase != .title {
                 activePage = nil
+                controllerBanner = .none
                 nameBuffer = ""
                 fx.clear()
                 game.abandonToHighScoreOrTitle()
@@ -215,6 +232,18 @@ final class GameScene {
         animTime += dt
         if controlMode == .joystick && !input.hasController {
             controlMode = .keys
+            if game.phase == .playing {
+                game.togglePause()
+                controllerBanner = .disconnected
+                input.clearFramePresses()
+                input.syncControllerEdges()
+            }
+        } else if preferredJoystick && controlMode == .keys && input.hasController {
+            controlMode = .joystick
+            input.syncControllerEdges()
+            if game.phase == .paused && controllerBanner == .disconnected {
+                controllerBanner = .reconnected
+            }
         }
         input.setDevices(controller: controlMode == .joystick)
 
@@ -234,6 +263,7 @@ final class GameScene {
                 _ = input.pollGameInput()
             } else if input.consumeStart() {
                 activePage = nil
+                controllerBanner = .none
                 fx.clear()
                 game.startNewGame(playerCount: playerCount)
                 input.clearFramePresses()
@@ -244,6 +274,7 @@ final class GameScene {
             }
         case .paused:
             if input.consumePause() || input.consumeStart() || input.consumeBack() {
+                controllerBanner = .none
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
@@ -595,92 +626,147 @@ final class GameScene {
                     let bob = sinf(t * 3.4 + Float(x) * 0.9 + Float(y) * 0.5) * 2.5
                     let pulse = 0.75 + 0.25 * sinf(t * 4.2 + Float(x))
                     additive.sprite("dot", x: r.cx, y: r.cy + bob + 2, w: 58, h: 64, color: glow(color(1.0, 0.86, 0.30, 1), 0.34 * pulse))
-                    b.sprite("hires_egg", x: r.cx, y: r.cy + bob + 3, w: 26, h: 32)
+                    b.sprite("hires_egg", x: r.cx, y: r.cy + bob + 3, w: 25, h: 32)
                 } else if (cell & 8) != 0 {
                     let r = Self.bbcRect(x: x * 8, yTop: y * 8 + 7, w: 8, h: 8)
-                    additive.sprite("dot", x: r.cx, y: r.cy + 2, w: 48, h: 42, color: glow(color(1.0, 0.76, 0.20, 1), 0.22))
-                    b.sprite("hires_grain", x: r.cx, y: r.cy + 4, w: 34, h: 34)
+                    let feetY = r.cy - r.ph * 0.5
+                    additive.sprite("dot", x: r.cx, y: r.cy + 4, w: 48, h: 46, color: glow(color(1.0, 0.76, 0.20, 1), 0.22))
+                    b.sprite("hires_grain", x: r.cx, y: feetY + 19, w: 29, h: 40)
                 }
             }
         }
 
-        // 5. Mother Duck (giant golden-amber flapping duck)
+        // 5. Mother Duck (giant golden-amber flapping duck, exact aspect ratio)
         let dr = Self.bbcRect(x: game.duck.x, yTop: game.duck.y, w: 16, h: 24)
+        let cr = Self.bbcRect(x: ChuckieData.cageSpriteX, yTop: ChuckieData.cageSpriteY, w: 24, h: 48)
         let dRight = (game.duck.directionFlap & 2) == 0
         let dUp = (game.duck.directionFlap & 1) != 0
         if game.duck.loose {
-            additive.sprite("dot", x: dr.cx, y: dr.cy, w: 150, h: 130, color: glow(color(1.0, 0.50, 0.14, 1), 0.32))
+            additive.sprite("dot", x: dr.cx, y: dr.cy, w: 158, h: 138, color: glow(color(1.0, 0.50, 0.14, 1), 0.32))
+            b.sprite(dUp ? "hires_duck_up" : "hires_duck_down", x: dr.cx, y: dr.cy + 2, w: dUp ? 104 : 112, h: dUp ? 96 : 91, flipX: !dRight)
+        } else {
+            b.sprite(dUp ? "hires_duck_up" : "hires_duck_down", x: cr.cx, y: cr.cy - 6, w: dUp ? 84 : 92, h: dUp ? 78 : 75, flipX: !dRight)
         }
-        b.sprite(dUp ? "hires_duck_up" : "hires_duck_down", x: dr.cx, y: dr.cy + 2, w: 102, h: 84, flipX: !dRight)
 
         // 6. Ornate wrought-iron & oak birdcage (drawn OVER caged duck so bars show cleanly!)
-        let cr = Self.bbcRect(x: ChuckieData.cageSpriteX, yTop: ChuckieData.cageSpriteY, w: 24, h: 48)
-        b.sprite("hires_cage", x: cr.cx, y: cr.cy + 6, w: 128, h: 154)
+        b.sprite("hires_cage", x: cr.cx, y: cr.cy + 8, w: 112, h: 170)
 
-        // 7. Quirky turquoise ostrich-hens (feet planted directly onto platform top!)
+        // 7. Quirky turquoise ostrich-hens (feet planted directly onto platform top, fluid 4-phase walk & back-view climb!)
         for ch in game.chickens {
             let idx = max(0, min(9, ch.spriteIndex))
             let r = Self.bbcRect(x: ch.x, yTop: ch.y, w: 8, h: 20)
             let feetY = r.cy - r.ph * 0.5
             let spriteName: String
             let flipX: Bool
-            let drawW: Float
-            let drawH: Float
+            var drawW: Float
+            var drawH: Float
+            var bob: Float = 0
+            var rot: Float = 0
             switch idx {
             case 2, 3:
-                spriteName = (idx == 2) ? "hires_hen_walk0" : "hires_hen_walk1"
+                let phase = abs(ch.x) % 8
+                let walkB = (phase >= 4)
+                spriteName = walkB ? "hires_hen_walk1" : "hires_hen_walk0"
                 flipX = true
-                drawW = 54; drawH = 66
+                drawW = walkB ? 61 : 46; drawH = 68
+                switch phase {
+                case 0, 1: drawH *= 0.97; bob = 0
+                case 2, 3: drawW *= 0.97; drawH *= 1.03; bob = 2.6; rot = 0.045
+                case 4, 5: bob = 1.6; rot = 0.055
+                default:   drawH *= 0.98; bob = 0.4; rot = 0.02
+                }
             case 4, 5:
-                spriteName = (idx == 4) ? "hires_hen_walk0" : "hires_hen_walk1"
-                flipX = false
-                drawW = 52; drawH = 66
+                // Back-view climbing ostrich alternating rungs cleanly!
+                spriteName = "hires_hen_climb"
+                let climbAlt = ((ch.y / 4) & 1) != 0
+                flipX = climbAlt
+                drawW = 36; drawH = 68
+                bob = climbAlt ? 1.8 : 0.0
+                rot = climbAlt ? 0.035 : -0.035
             case 6, 7:
                 spriteName = "hires_hen_eat"
                 flipX = false
-                drawW = 66; drawH = 49
+                drawW = 65; drawH = 58
+                rot = sinf(t * 14.0 + Float(ch.id)) * 0.045
+                bob = abs(sinf(t * 14.0 + Float(ch.id))) * 1.6
             case 8, 9:
                 spriteName = "hires_hen_eat"
                 flipX = true
-                drawW = 66; drawH = 49
+                drawW = 65; drawH = 58
+                rot = -sinf(t * 14.0 + Float(ch.id)) * 0.045
+                bob = abs(sinf(t * 14.0 + Float(ch.id))) * 1.6
             default:
-                spriteName = (idx == 0) ? "hires_hen_walk0" : "hires_hen_walk1"
+                let phase = abs(ch.x) % 8
+                let walkB = (phase >= 4)
+                spriteName = walkB ? "hires_hen_walk1" : "hires_hen_walk0"
                 flipX = false
-                drawW = 54; drawH = 66
+                drawW = walkB ? 61 : 46; drawH = 68
+                switch phase {
+                case 0, 1: drawH *= 0.97; bob = 0
+                case 2, 3: drawW *= 0.97; drawH *= 1.03; bob = 2.6; rot = -0.045
+                case 4, 5: bob = 1.6; rot = -0.055
+                default:   drawH *= 0.98; bob = 0.4; rot = -0.02
+                }
             }
-            b.sprite("dot", x: r.cx, y: feetY + 1, w: 38, h: 10, color: color(0, 0, 0, 0.36))
-            b.sprite(spriteName, x: r.cx, y: feetY + drawH * 0.5 - 2, w: drawW, h: drawH, flipX: flipX)
+            if idx != 4 && idx != 5 {
+                b.sprite("dot", x: r.cx, y: feetY + 1, w: 38, h: 10, color: color(0, 0, 0, 0.36))
+            }
+            b.sprite(spriteName, x: r.cx, y: feetY + drawH * 0.5 + bob - 2, w: drawW, h: drawH, rotation: rot, flipX: flipX)
         }
 
-        // 8. Pixar Hen-House Harry (feet planted squarely on every platform, smooth flipX!)
+        // 8. Pixar Hen-House Harry (feet planted squarely, alternating climb, fluid 4-phase stride & idle breathing!)
         let hideHarry = (game.phase == .harryDying) && (game.tickCount % 4 < 2)
         if !hideHarry {
             let feetY = Self.boardOriginY + Float(game.harryY - 16) * Self.boardScaleY
             let cx = Self.boardOriginX + Float(game.harryX + 4) * Self.boardScaleX
             let hName: String
-            let flipX = (game.harryFacing < 0)
-            let drawW: Float
-            let drawH: Float
+            var flipX = (game.harryFacing < 0)
+            var drawW: Float
+            var drawH: Float
+            var bob: Float = 0
+            var rot: Float = 0
             if game.harryState == .onLadder {
+                // Alternate left/right hand & knee rungs every 4 BBC pixels climbed!
                 hName = "hires_harry_climb"
-                drawW = 40; drawH = 58
+                let climbAlt = ((game.harryY / 4) & 1) != 0
+                flipX = climbAlt
+                drawW = 30; drawH = 62
+                bob = climbAlt ? 1.8 : 0.0
+                rot = climbAlt ? 0.04 : -0.04
             } else if game.harryState == .inJump || game.harryState == .falling {
                 hName = "hires_harry_walk1"
-                drawW = 46; drawH = 58
+                let rising = game.harryState == .inJump && game.harryFallScaledVY < 10
+                drawW = rising ? 40 : 44
+                drawH = rising ? 61 : 56
+                rot = flipX ? (rising ? 0.07 : -0.05) : (rising ? -0.07 : 0.05)
             } else {
-                let walkB = game.harrySpriteName.hasSuffix("_1")
+                let phase = abs(game.harryX) % 8
+                let walkB = (phase >= 4)
+                let moving = (game.harrySpriteName != "harry_walk_right_0" && game.harrySpriteName != "harry_walk_left_0") || phase != 0
+                let facingSign: Float = flipX ? 1.0 : -1.0
                 hName = walkB ? "hires_harry_walk1" : "hires_harry_walk0"
-                drawW = walkB ? 45 : 39
+                drawW = walkB ? 40 : 33
                 drawH = 56
+                if moving {
+                    switch phase {
+                    case 0, 1: drawH *= 0.97; bob = 0
+                    case 2, 3: drawW *= 0.96; drawH *= 1.03; bob = 2.6; rot = facingSign * 0.045
+                    case 4, 5: bob = 1.4; rot = facingSign * 0.055
+                    default:   drawH *= 0.98; bob = 0.3; rot = facingSign * 0.02
+                    }
+                } else {
+                    let breath = sinf(t * 2.8)
+                    drawH *= (1.0 + breath * 0.015)
+                    drawW *= (1.0 - breath * 0.010)
+                }
             }
-            let bob: Float = (game.harryState == .onWall && game.harrySpriteName.hasSuffix("_1")) ? 2.5 : 0
             // Soft grounded contact shadow
             if game.harryState == .onWall || game.harryState == .onLift {
                 b.sprite("dot", x: cx, y: feetY + 1, w: 34, h: 9, color: color(0, 0, 0, 0.42))
             }
             // Subtle warm hero rim halo so Harry pops brilliantly
             additive.sprite("dot", x: cx, y: feetY + drawH * 0.5, w: 72, h: 78, color: glow(color(1.0, 0.86, 0.44, 1), 0.16))
-            b.sprite(hName, x: cx, y: feetY + drawH * 0.5 + bob - 1, w: drawW, h: drawH, flipX: (game.harryState != .onLadder) && flipX)
+            b.sprite(hName, x: cx, y: feetY + drawH * 0.5 + bob - 1, w: drawW, h: drawH, rotation: rot, flipX: flipX)
         }
 
         // 9. Ambient dust motes, pickup starbursts, feather bursts & floating score popups
@@ -918,7 +1004,7 @@ final class GameScene {
                 ("CONTROL MODE", "F8: KEYS OR JOYSTICK + RUMBLE"),
                 ("SOUND / MUSIC", "F3 OR M (SFX)  ·  F4 (MUSIC)"),
                 ("HI-RES / BBC", "F12 OR G (LIVE TOGGLE)"),
-                ("FULL SCREEN / TITLE", "F10 (CTRL+CMD+F)  ·  F11 (TITLE)"),
+                ("FULLSCRN / END GAME", "F10 (CTRL+CMD+F) · F11 (END / TITLE)"),
             ]
             for (i, row) in rows.enumerated() {
                 let y = Float(560 - i * 44)
@@ -930,15 +1016,15 @@ final class GameScene {
             b.text("MISSION BRIEFING", x: Self.picW * 0.5, y: 632, size: 30, style: .title, align: .center, color: Self.bbcYellow)
             b.text("COLLECT ALL 12 EGGS BEFORE TIME RUNS OUT!", x: Self.picW * 0.5, y: 586, size: 17, style: .micro, align: .center, color: hiRes ? color(1.0, 0.78, 0.34) : Self.bbcMagenta)
             let items: [(String, Float, Float, String, String)] = hiRes ? [
-                ("hires_egg", 32, 38, "EGG (SCALES +100 EVERY 4 LVLS)", "100-1,000"),
-                ("hires_grain", 38, 36, "GRAIN (FREEZES CLOCK 20 TICKS)", "50 PTS"),
+                ("hires_egg", 28, 36, "EGG (+100 EVERY 4 LEVELS)", "100-1,000"),
+                ("hires_grain", 29, 40, "GRAIN (PAUSES CLOCK BRIEFLY)", "50 PTS"),
                 ("__lift__", 48, 14, "ALTERNATING LIFTS (LVL 3-7)", "RIDE UP"),
-                ("hires_hen_walk0", 38, 46, "HENS / OSTRICHES (EAT GRAIN)", "AVOID!"),
-                ("hires_duck_up", 46, 38, "MOTHER DUCK (FREE FROM LVL 9)", "CHASE!"),
-                ("hires_harry_walk0", 28, 44, "5 LIVES · EXTRA LIFE / 10,000", "HARRY"),
+                ("hires_hen_walk0", 31, 46, "HENS / OSTRICHES (EAT GRAIN)", "AVOID!"),
+                ("hires_duck_up", 43, 40, "MOTHER DUCK (FREE FROM LVL 9)", "CHASE!"),
+                ("hires_harry_walk0", 26, 44, "5 LIVES · EXTRA LIFE / 10,000", "HARRY"),
             ] : [
-                ("tile_egg", 32, 20, "EGG (SCALES +100 EVERY 4 LVLS)", "100-1,000"),
-                ("tile_grain", 32, 20, "GRAIN (FREEZES CLOCK 20 TICKS)", "50 PTS"),
+                ("tile_egg", 32, 20, "EGG (+100 EVERY 4 LEVELS)", "100-1,000"),
+                ("tile_grain", 32, 20, "GRAIN (PAUSES CLOCK BRIEFLY)", "50 PTS"),
                 ("tile_lift", 44, 12, "ALTERNATING LIFTS (LVL 3-7)", "RIDE UP"),
                 ("chicken_right_0", 26, 38, "HENS / OSTRICHES (EAT GRAIN)", "AVOID!"),
                 ("duck_fly_right_up", 38, 34, "MOTHER DUCK (FREE FROM LVL 9)", "CHASE!"),
@@ -958,7 +1044,7 @@ final class GameScene {
                 b.text(item.3, x: 238, y: y, size: 16, style: .micro, align: .left, color: Self.bbcWhite)
                 b.text(item.4, x: 868, y: y, size: 16, style: .micro, align: .right, color: Self.bbcYellow)
             }
-            b.text("ROUND 0: L1-8 CAGED · ROUND 1: L9-16 DUCK ONLY · ROUND 4+: FAST HENS", x: Self.picW * 0.5, y: 136, size: 12, style: .micro, align: .center, color: Self.bbcCyan)
+            b.text("L1-8: HENS · L9-16: MOTHER DUCK FREE · L17+: BOTH · L33+: FAST HENS", x: Self.picW * 0.5, y: 136, size: 12, style: .micro, align: .center, color: Self.bbcCyan)
         }
         b.text("PRESS ESC, ○/B OR SAME F-KEY TO CLOSE", x: Self.picW * 0.5, y: 66, size: 14, style: .micro, align: .center, color: color(0.65, 0.75, 0.9, 1))
     }
@@ -975,9 +1061,29 @@ final class GameScene {
     }
 
     private func drawPausedOverlay(hiRes: Bool, into b: inout SpriteBatch) {
-        drawCard(x: 192, y: 250, w: 640, h: 240, hiRes: hiRes, into: &b)
-        b.text("PAUSED", x: Self.picW * 0.5, y: 404, size: 40, style: .title, align: .center, color: Self.bbcYellow)
-        b.text("F1, F2, ESC OR ✕ / A / OPTIONS TO RESUME · F11 TITLE", x: Self.picW * 0.5, y: 344, size: 14, style: .micro, align: .center, color: Self.bbcWhite)
-        b.text("F8: \(controlMode.title)  ·  F12: \(displayMode.title)  ·  P\(game.activePlayer + 1)/\(game.totalPlayers)", x: Self.picW * 0.5, y: 300, size: 15, style: .micro, align: .center, color: Self.bbcCyan)
+        let statusLine = "F8: \(controlMode.title)  ·  F12: \(displayMode.title)  ·  P\(game.activePlayer + 1)/\(game.totalPlayers)"
+        let endGameCol = hiRes ? color(1.0, 0.78, 0.30) : Self.bbcYellow
+        switch controllerBanner {
+        case .disconnected:
+            drawCard(x: 152, y: 226, w: 720, h: 286, hiRes: hiRes, into: &b)
+            b.text("PAUSED", x: Self.picW * 0.5, y: 436, size: 38, style: .title, align: .center, color: Self.bbcYellow)
+            b.text("CONTROLLER DISCONNECTED", x: Self.picW * 0.5, y: 386, size: 18, style: .micro, align: .center, color: color(1.0, 0.38, 0.24))
+            b.text("RECONNECT CONTROLLER OR PRESS SPACE / F1 FOR KEYS", x: Self.picW * 0.5, y: 346, size: 13, style: .micro, align: .center, color: Self.bbcWhite)
+            b.text("F11 TO END GAME (RETURN TO TITLE)", x: Self.picW * 0.5, y: 308, size: 14, style: .micro, align: .center, color: endGameCol)
+            b.text(statusLine, x: Self.picW * 0.5, y: 262, size: 14, style: .micro, align: .center, color: Self.bbcCyan)
+        case .reconnected:
+            drawCard(x: 162, y: 226, w: 700, h: 286, hiRes: hiRes, into: &b)
+            b.text("PAUSED", x: Self.picW * 0.5, y: 436, size: 38, style: .title, align: .center, color: Self.bbcYellow)
+            b.text("CONTROLLER RECONNECTED", x: Self.picW * 0.5, y: 386, size: 18, style: .micro, align: .center, color: color(0.45, 0.96, 0.44))
+            b.text("PRESS F1, F2, SPACE OR ✕ / A / OPTIONS TO RESUME", x: Self.picW * 0.5, y: 346, size: 14, style: .micro, align: .center, color: Self.bbcWhite)
+            b.text("F11 TO END GAME (RETURN TO TITLE)", x: Self.picW * 0.5, y: 308, size: 14, style: .micro, align: .center, color: endGameCol)
+            b.text(statusLine, x: Self.picW * 0.5, y: 262, size: 14, style: .micro, align: .center, color: Self.bbcCyan)
+        case .none:
+            drawCard(x: 172, y: 238, w: 680, h: 262, hiRes: hiRes, into: &b)
+            b.text("PAUSED", x: Self.picW * 0.5, y: 418, size: 40, style: .title, align: .center, color: Self.bbcYellow)
+            b.text("F1, F2, ESC OR ✕ / A / OPTIONS TO RESUME", x: Self.picW * 0.5, y: 358, size: 15, style: .micro, align: .center, color: Self.bbcWhite)
+            b.text("F11 TO END GAME (RETURN TO TITLE)", x: Self.picW * 0.5, y: 320, size: 15, style: .micro, align: .center, color: endGameCol)
+            b.text(statusLine, x: Self.picW * 0.5, y: 274, size: 15, style: .micro, align: .center, color: Self.bbcCyan)
+        }
     }
 }

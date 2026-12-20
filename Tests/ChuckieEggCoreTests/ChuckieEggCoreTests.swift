@@ -263,4 +263,35 @@ final class ChuckieEggCoreTests: XCTestCase {
         XCTAssertEqual(low.harryY, 72)
         XCTAssertGreaterThan(low.harryX, 56)
     }
+
+    func testUpwardJumpLandingSnapsCellYToZero() {
+        let g = makeGame()
+        g.startNewGame(playerCount: 1)
+        for _ in 0..<45 { g.stepTick(input: InputState()) }
+
+        // Align on central ladder (x=56, cell 7) and climb up to Level 1's y=11 platform (feetY=96, harryY=112).
+        for _ in 0..<4 { g.stepTick(input: InputState(left: true)) }
+        for _ in 0..<40 { g.stepTick(input: InputState(up: true)) }
+        XCTAssertEqual(g.harryY, 112)
+        g.stepTick(input: InputState(right: true))
+        XCTAssertEqual(g.harryState, .onWall)
+        XCTAssertEqual(g.harryY, 112)
+
+        // Walk right near the 1-cell stepping stone at (x=9..10, y=12), then jump onto it.
+        for _ in 0..<4 { g.stepTick(input: InputState(right: true)) }
+        g.stepTick(input: InputState(right: true, jump: true))
+        XCTAssertEqual(g.harryState, .inJump)
+
+        var landed = false
+        for _ in 0..<30 {
+            g.stepTick(input: InputState(right: true))
+            if g.harryState == .onWall {
+                XCTAssertEqual((g.harryY - 16) % 8, 0, "Landing on .onWall must snap harryCellY to 0 (harryY=\(g.harryY))")
+                landed = true
+                break
+            }
+        }
+        XCTAssertTrue(landed)
+        XCTAssertEqual(g.harryY, 120)
+    }
 }

@@ -83,6 +83,7 @@ final class InputManager {
         if pick !== controller {
             controller = pick
             prevButtons.removeAll()
+            lastLight = SIMD3<Float>(-1, -1, -1)
             setupHaptics()
         }
     }
@@ -92,7 +93,13 @@ final class InputManager {
     }
 
     var hasController: Bool {
-        if controller == nil { pickController() }
+        if let c = controller {
+            if !GCController.controllers().contains(where: { $0 === c }) {
+                pickController()
+            }
+        } else {
+            pickController()
+        }
         return controller != nil
     }
 
