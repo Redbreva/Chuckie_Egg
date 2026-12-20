@@ -50,6 +50,7 @@ enum SnapshotRunner {
             scene.hostViewSize = viewSize
             scene.stripRect = layout.strip
             scene.controllerSession.selectMode(.keys)
+            scene.playerCount = 1
             scene.displayMode = mode
             scene.animTime = 1.4
             setup(scene)

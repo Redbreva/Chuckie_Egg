@@ -1,10 +1,10 @@
-# Chuckie Egg — v0.2 (2027 Hi-Res & BBC Micro Edition for macOS)
+# Chuckie Egg — v1.0 (2027 Hi-Res & BBC Micro Edition for macOS)
 
 A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode.
 
 > **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
-## Gallery (v0.2)
+## Gallery (v1.0)
 
 | 2027 Hi-Res title screen | Level 1 — 2027 Hi-Res |
 |---|---|
@@ -16,10 +16,10 @@ A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software
 | **High scores (F5)** | **Mission briefing (F7)** |
 | ![High scores](docs/01_high_scores.png) | ![Mission briefing](docs/03_briefing.png) |
 
-## What's in v0.2
+## What's in v1.0
 
 - **Live `F12` dual mode:**
-  - **2027 Hi-Res Edition** (default): stylized miniature-diorama barn art (Harry, turquoise ostrich-hens, Mother Duck, golden eggs, grain sheaves, wrought-iron birdcage), animated lanterns, dust/burst particles, and warm HDR lighting.
+  - **2027 Hi-Res Edition** (default): full 15-sprite stylized miniature-diorama barn art set (Harry and turquoise ostrich-hens with **4-stage passing walk cycles** and **back-view climbing animations**, Mother Duck wings up/down, golden eggs, grain sheaves, chroma-keyed wrought-iron birdcage), animated lanterns, dust/burst particles, and warm HDR lighting.
   - **Authentic 1983 BBC Micro MODE 2:** exact 4-plane XOR palette and all **54 decoded sprites** including the giant `CHUCKIE EGG` title banner.
 - **Shared BBC frame:** fixed 4:3 picture (`1024 × 768`) above the 12-key red BBC function-key strip (`1024 × 832` window, letterboxed in black on resize or full screen).
 - **100% verified 1983 gameplay:** imported from `ChuckieEgg_BBC_Disassembly/data/` via `tools/import_disassembly_data.py` — all **8 scenarios** (including alternating lifts on **Levels 3–7**), ~33.3 Hz game loop, **5 lives** per player, extra life every **10,000** points, egg scoring (`100`–`1,000`), grain (`50` pts + brief clock freeze), exact bird hitboxes, Round 0→4+ progression, and `"A&F"` / `1,000` default high scores.
@@ -28,7 +28,7 @@ A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software
   - Each player keeps their own separate **score**, **5 lives**, **level number**, and partially cleared egg/grain state.
   - Losing a life rotates to the next player with lives remaining via the **`GET READY — PLAYER X · LEVEL Y`** handover card; once all players finish, qualifying players enter their high-score initials in turn.
 - **Audio (`AVAudioEngine`, `F3` SFX / `F4` Music):** warm acoustic-style Hi-Res soundtrack (no square waves) and SFX with stereo reverb, plus authentic SN76489-style chip SFX in BBC Micro mode.
-- **Controls (`F8`):** always labelled **`KEYS`** or **`JOYSTICK`** (dimmed when no controller is connected). DualSense / Xbox controllers support `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share` pause/resume, light-bar alerts, and **CoreHaptics** rumble.
+- **Controls (`F8`, powered by [`BBCGameKit 1.0.0`](https://github.com/Redbreva/BBCGameKit)):** always labelled **`KEYS`** or **`JOYSTICK`** (dimmed when no controller is connected). DualSense / Xbox controllers support `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share` pause/resume, light-bar alerts, and **CoreHaptics** rumble.
   - **Disconnect protection:** if a controller disconnects or runs flat mid-game, Chuckie Egg **auto-pauses** and automatically restores `JOYSTICK` on reconnect.
   - **Low-battery warning:** pops a non-blocking banner on startup, `F8` selection, reconnect, and every 90 s during play while discharging at ≤ 20%, and displays the exact battery % on the **`F6` Controls** and **`PAUSED`** status lines (`JOYSTICK (80%)` / `JOYSTICK (CHARGING 80%)`).
 - **Clear mid-game exit (`F11`):** labelled **`END GAME` / `TITLE`** during gameplay and pause, and mirrored in the macOS **`Game`** menu (**Pause / Resume (F2)** and **End Current Game (F11)**).

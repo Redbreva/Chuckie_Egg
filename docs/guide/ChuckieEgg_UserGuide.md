@@ -1,6 +1,6 @@
 ---
 title: Chuckie Egg
-subtitle: 2027 Hi-Res & BBC Micro (1983) edition for macOS, version 0.2
+subtitle: 2027 Hi-Res & BBC Micro (1983) edition for macOS, version 1.0
 cover: ../00_title.png
 cover_alt: Chuckie Egg 2027 Hi-Res Edition title screen
 palette: 2A1608 B86B1A FDF4E3
