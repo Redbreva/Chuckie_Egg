@@ -1,4 +1,5 @@
 import AppKit
+import BBCFrame
 import ChuckieEggCore
 import MetalKit
 
@@ -56,8 +57,8 @@ final class GameView: MTKView, MTKViewDelegate {
 
     override func mouseDown(with event: NSEvent) {
         let p = convert(event.locationInWindow, from: nil)
-        if let f = KeyStrip.hit(layout.strip, p) {
-            scene.pressKey(f + 1)
+        if let f = KeyStrip.fKeyNumber(at: p, in: layout.strip) {
+            scene.pressKey(f)
         }
     }
 

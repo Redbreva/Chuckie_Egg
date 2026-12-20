@@ -8,6 +8,9 @@ let package = Package(
         .library(name: "ChuckieEggCore", targets: ["ChuckieEggCore"]),
         .executable(name: "ChuckieEggApp", targets: ["ChuckieEggApp"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/Redbreva/BBCGameKit.git", from: "1.0.0"),
+    ],
     targets: [
         .target(
             name: "ChuckieEggCore",
@@ -15,7 +18,11 @@ let package = Package(
         ),
         .executableTarget(
             name: "ChuckieEggApp",
-            dependencies: ["ChuckieEggCore"],
+            dependencies: [
+                "ChuckieEggCore",
+                .product(name: "BBCController", package: "BBCGameKit"),
+                .product(name: "BBCFrame", package: "BBCGameKit"),
+            ],
             path: "Sources/ChuckieEggApp"
         ),
         .testTarget(

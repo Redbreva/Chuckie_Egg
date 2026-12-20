@@ -1,4 +1,6 @@
 import AppKit
+import BBCController
+import BBCFrame
 import ChuckieEggCore
 import simd
 
@@ -23,48 +25,10 @@ final class GameScene {
             host?.updateDisplayModeMenu()
         }
     }
-    enum ControllerPauseBanner { case none, disconnected, reconnected }
-    private var controllerBanner: ControllerPauseBanner = .none
-    private var preferredJoystick: Bool
-    private var lowBatteryToastTimer: Double = 0
-    private var lowBatteryToastPercent: Int = 0
-    private var nextBatteryCheckAt: Double = 0
-    private let lowBatteryRepeatInterval: Double = 90.0
-    private let lowBatteryToastDuration: Double = 4.5
+    let controllerSession: BBCControllerSession
 
     var controlMode: ControlMode {
-        didSet {
-            input.setDevices(controller: controlMode == .joystick)
-        }
-    }
-
-    private func setUserControlMode(_ mode: ControlMode) {
-        preferredJoystick = (mode == .joystick)
-        UserDefaults.standard.set(mode.rawValue, forKey: "controlMode")
-        controlMode = mode
-        controllerBanner = .none
-        if mode == .joystick {
-            checkControllerBattery(force: true)
-        } else {
-            lowBatteryToastTimer = 0
-        }
-    }
-
-    private func checkControllerBattery(force: Bool) {
-        guard controlMode == .joystick else {
-            lowBatteryToastTimer = 0
-            return
-        }
-        if let bat = input.controllerBattery, bat.isLow {
-            if force || animTime >= nextBatteryCheckAt {
-                lowBatteryToastPercent = bat.percent
-                lowBatteryToastTimer = lowBatteryToastDuration
-                nextBatteryCheckAt = animTime + lowBatteryRepeatInterval
-            }
-        } else {
-            lowBatteryToastTimer = 0
-            nextBatteryCheckAt = animTime + 15.0
-        }
+        controllerSession.mode
     }
     var playerCount: Int = 1 {
         didSet { UserDefaults.standard.set(playerCount, forKey: "playerCount") }
@@ -107,14 +71,11 @@ final class GameScene {
         self.input = input
         self.game = game
 
-        let savedCtrl = UserDefaults.standard.string(forKey: "controlMode")
-        self.preferredJoystick = (savedCtrl == ControlMode.joystick.rawValue)
-        var initialCtrl = savedCtrl.flatMap(ControlMode.init(rawValue:)) ?? .keys
-        if initialCtrl == .joystick && !input.hasController {
-            initialCtrl = .keys
-        }
-        self.controlMode = initialCtrl
-        input.setDevices(controller: initialCtrl == .joystick)
+        self.controllerSession = BBCControllerSession(
+            monitor: input.controllerMonitor,
+            allowedModes: [.keys, .joystick]
+        )
+        input.setDevices(controller: controllerSession.isJoystickActive)
 
         if UserDefaults.standard.object(forKey: "displayMode") != nil {
             let dm = UserDefaults.standard.integer(forKey: "displayMode")
@@ -125,9 +86,6 @@ final class GameScene {
 
         let savedPlayers = UserDefaults.standard.integer(forKey: "playerCount")
         self.playerCount = (1...4).contains(savedPlayers) ? savedPlayers : 1
-        if self.controlMode == .joystick {
-            checkControllerBattery(force: true)
-        }
     }
 
     // MARK: Coordinate Helpers
@@ -161,8 +119,8 @@ final class GameScene {
         let f5State: StripKey.State = isTitle ? (activePage == .scores ? .on : .normal) : .dim
         let f6State: StripKey.State = isTitle ? (activePage == .controls ? .on : .normal) : .dim
         let f7State: StripKey.State = isTitle ? (activePage == .briefing ? .on : .normal) : .dim
-        let f8Available = (isTitle || isPaused) && input.hasController
-        let f8State: StripKey.State = f8Available ? (controlMode == .joystick ? .on : .normal) : .dim
+        let f8Available = (isTitle || isPaused) && controllerSession.canToggleF8
+        let f8State: StripKey.State = f8Available ? (controllerSession.f8IsHighlighted ? .on : .normal) : .dim
         let f9State: StripKey.State = isTitle ? .normal : .dim
         let f11State: StripKey.State = isTitle ? .dim : .normal
         let f12State: StripKey.State = (displayMode == .modern) ? .on : .normal
@@ -178,9 +136,7 @@ final class GameScene {
             StripKey(label: "F8", title: "CONTROL", status: controlMode.title, state: f8State),
             StripKey(label: "F9", title: "PLAYERS", status: "\(playerCount)P", state: f9State),
             StripKey(label: "F10", title: "FULLSCRN", state: .normal),
-            (isPlaying || isPaused)
-                ? StripKey(label: "F11", title: "END GAME", status: "TITLE", state: f11State)
-                : StripKey(label: "F11", title: "TITLE", state: f11State),
+            StripKey.endGame(isActiveGame: isPlaying || isPaused, state: f11State),
             StripKey(label: "F12", title: "HI-RES", status: displayMode == .modern ? "ON" : "BBC", state: f12State),
         ]
     }
@@ -194,20 +150,20 @@ final class GameScene {
         case 1:
             if game.phase == .title {
                 activePage = nil
-                controllerBanner = .none
+                controllerSession.clearPauseBanner()
                 fx.clear()
                 game.startNewGame(playerCount: playerCount)
                 input.clearFramePresses()
                 input.syncControllerEdges()
             } else if game.phase == .paused {
-                controllerBanner = .none
+                controllerSession.clearPauseBanner()
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
             }
         case 2:
             if game.phase == .playing || game.phase == .paused {
-                if game.phase == .paused { controllerBanner = .none }
+                if game.phase == .paused { controllerSession.clearPauseBanner() }
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
@@ -223,8 +179,9 @@ final class GameScene {
         case 7:
             if game.phase == .title { activePage = (activePage == .briefing) ? nil : .briefing }
         case 8:
-            if (game.phase == .title || game.phase == .paused) && input.hasController {
-                setUserControlMode((controlMode == .keys) ? .joystick : .keys)
+            if game.phase == .title || game.phase == .paused {
+                controllerSession.cycleMode()
+                input.setDevices(controller: controllerSession.isJoystickActive)
             }
         case 9:
             if game.phase == .title {
@@ -235,7 +192,7 @@ final class GameScene {
         case 11:
             if game.phase != .title {
                 activePage = nil
-                controllerBanner = .none
+                controllerSession.clearPauseBanner()
                 nameBuffer = ""
                 fx.clear()
                 game.abandonToHighScoreOrTitle()
@@ -260,29 +217,16 @@ final class GameScene {
 
     func update(dt: Double, into frame: FrameData) {
         animTime += dt
-        if lowBatteryToastTimer > 0 {
-            lowBatteryToastTimer = max(0, lowBatteryToastTimer - dt)
-        }
-        if controlMode == .joystick && !input.hasController {
-            controlMode = .keys
-            lowBatteryToastTimer = 0
-            if game.phase == .playing {
-                game.togglePause()
-                controllerBanner = .disconnected
-                input.clearFramePresses()
-                input.syncControllerEdges()
-            }
-        } else if preferredJoystick && controlMode == .keys && input.hasController {
-            controlMode = .joystick
-            input.syncControllerEdges()
-            checkControllerBattery(force: true)
-            if game.phase == .paused && controllerBanner == .disconnected {
-                controllerBanner = .reconnected
-            }
-        }
-        input.setDevices(controller: controlMode == .joystick)
-        if controlMode == .joystick && (game.phase == .playing || game.phase == .title) {
-            checkControllerBattery(force: false)
+        let ctrlTick = controllerSession.tick(
+            dt: dt,
+            isPlaying: game.phase == .playing,
+            isPaused: game.phase == .paused,
+            allowBatteryPopup: (game.phase == .playing || game.phase == .title)
+        )
+        input.setDevices(controller: controllerSession.isJoystickActive)
+        if ctrlTick.shouldAutoPause {
+            game.togglePause()
+            input.clearFramePresses()
         }
 
         for (code, fNum) in KeyStrip.fKeyCodes {
@@ -301,7 +245,7 @@ final class GameScene {
                 _ = input.pollGameInput()
             } else if input.consumeStart() {
                 activePage = nil
-                controllerBanner = .none
+                controllerSession.clearPauseBanner()
                 fx.clear()
                 game.startNewGame(playerCount: playerCount)
                 input.clearFramePresses()
@@ -312,7 +256,7 @@ final class GameScene {
             }
         case .paused:
             if input.consumePause() || input.consumeStart() || input.consumeBack() {
-                controllerBanner = .none
+                controllerSession.clearPauseBanner()
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
@@ -515,8 +459,12 @@ final class GameScene {
             drawBottomHUD(hiRes: hiRes, into: &hud, sprites: &hudSprites)
         }
 
-        if lowBatteryToastTimer > 0 {
-            drawLowBatteryPopup(hiRes: hiRes, into: &hud)
+        if controllerSession.showLowBatteryBanner {
+            BBCOverlay.drawLowBatteryBanner(
+                percent: controllerSession.lowBatteryToastPercent,
+                time: animTime,
+                into: &hud
+            )
         }
 
         frame.world = world.items
@@ -1053,7 +1001,7 @@ final class GameScene {
                 b.text(row.0, x: 120, y: y, size: 17, style: .micro, align: .left, color: hiRes ? color(0.68, 0.96, 0.44) : Self.bbcGreen)
                 b.text(row.1, x: 420, y: y, size: 17, style: .micro, align: .left, color: Self.bbcWhite)
             }
-            b.text("F8: \(f8ControlStatus(showNoController: true))  ·  F9: \(playerCount) PLAYER\(playerCount > 1 ? "S" : "")", x: Self.picW * 0.5, y: 122, size: 16, style: .micro, align: .center, color: Self.bbcYellow)
+            b.text("F8: \(controllerSession.statusText(showNoController: true))  ·  F9: \(playerCount) PLAYER\(playerCount > 1 ? "S" : "")", x: Self.picW * 0.5, y: 122, size: 16, style: .micro, align: .center, color: Self.bbcYellow)
         case .briefing:
             b.text("MISSION BRIEFING", x: Self.picW * 0.5, y: 632, size: 30, style: .title, align: .center, color: Self.bbcYellow)
             b.text("COLLECT ALL 12 EGGS BEFORE TIME RUNS OUT!", x: Self.picW * 0.5, y: 586, size: 17, style: .micro, align: .center, color: hiRes ? color(1.0, 0.78, 0.34) : Self.bbcMagenta)
@@ -1102,20 +1050,10 @@ final class GameScene {
         b.text(nameBuffer + cursor, x: Self.picW * 0.5, y: 276, size: 26, style: .micro, align: .center, color: Self.bbcYellow)
     }
 
-    private func f8ControlStatus(showNoController: Bool) -> String {
-        if controlMode == .joystick, let bat = input.controllerBattery {
-            return bat.isCharging ? "JOYSTICK (CHARGING \(bat.percent)%)" : "JOYSTICK (\(bat.percent)%)"
-        }
-        if showNoController && !input.hasController {
-            return "\(controlMode.title) (NO CONTROLLER)"
-        }
-        return controlMode.title
-    }
-
     private func drawPausedOverlay(hiRes: Bool, into b: inout SpriteBatch) {
-        let statusLine = "F8: \(f8ControlStatus(showNoController: false))  ·  F12: \(displayMode.title)  ·  P\(game.activePlayer + 1)/\(game.totalPlayers)"
+        let statusLine = "F8: \(controllerSession.statusText(showNoController: false))  ·  F12: \(displayMode.title)  ·  P\(game.activePlayer + 1)/\(game.totalPlayers)"
         let endGameCol = hiRes ? color(1.0, 0.78, 0.30) : Self.bbcYellow
-        switch controllerBanner {
+        switch controllerSession.pauseBanner {
         case .disconnected:
             drawCard(x: 152, y: 226, w: 720, h: 286, hiRes: hiRes, into: &b)
             b.text("PAUSED", x: Self.picW * 0.5, y: 436, size: 38, style: .title, align: .center, color: Self.bbcYellow)
@@ -1137,14 +1075,5 @@ final class GameScene {
             b.text("F11 TO END GAME (RETURN TO TITLE)", x: Self.picW * 0.5, y: 320, size: 15, style: .micro, align: .center, color: endGameCol)
             b.text(statusLine, x: Self.picW * 0.5, y: 274, size: 15, style: .micro, align: .center, color: Self.bbcCyan)
         }
-    }
-
-    private func drawLowBatteryPopup(hiRes: Bool, into b: inout SpriteBatch) {
-        let pulse: Float = 0.72 + 0.28 * sinf(Float(animTime) * 8.0)
-        let x: Float = 222, y: Float = 656, w: Float = 580, h: Float = 56
-        b.rect(x: x - 3, y: y - 3, w: w + 6, h: h + 6, color: color(1.0, 0.36, 0.16, pulse))
-        b.rect(x: x, y: y, w: w, h: h, color: color(0.08, 0.02, 0.01, 0.94))
-        b.text("LOW CONTROLLER BATTERY: \(lowBatteryToastPercent)%", x: Self.picW * 0.5, y: 686, size: 16, style: .micro, align: .center, color: color(1.0, 0.42, 0.22))
-        b.text("PLUG IN SOON - GAME AUTO-PAUSES IF IT DIES", x: Self.picW * 0.5, y: 666, size: 11, style: .micro, align: .center, color: Self.bbcWhite)
     }
 }

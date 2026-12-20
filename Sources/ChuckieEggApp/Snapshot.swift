@@ -1,3 +1,4 @@
+import BBCFrame
 import ChuckieEggCore
 import CoreGraphics
 import Foundation
@@ -48,7 +49,7 @@ enum SnapshotRunner {
             let scene = GameScene(renderer: renderer, audio: audio, input: input, game: game)
             scene.hostViewSize = viewSize
             scene.stripRect = layout.strip
-            scene.controlMode = .keys
+            scene.controllerSession.selectMode(.keys)
             scene.displayMode = mode
             scene.animTime = 1.4
             setup(scene)
