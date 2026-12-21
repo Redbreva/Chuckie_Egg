@@ -25,6 +25,7 @@ let package = Package(
                 "ChuckieEggCore",
                 .product(name: "BBCController", package: "BBCGameKit"),
                 .product(name: "BBCFrame", package: "BBCGameKit"),
+                .product(name: "BBCIconMask", package: "BBCGameKit"),
                 .product(name: "BBCAppShell", package: "BBCGameKit"),
             ],
             path: "Sources/ChuckieEggApp"
