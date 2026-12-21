@@ -1,4 +1,5 @@
 import AppKit
+import BBCAppShell
 import BBCFrame
 import ChuckieEggCore
 import MetalKit
@@ -91,7 +92,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
     var window: NSWindow!
     var scene: GameScene?
     var input: InputManager?
-    private var modeMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice(),
@@ -110,20 +110,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         self.input = input
         self.scene = scene
 
-        let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1280, height: 900)
-        let base = FrameLayout.logical
-        let scale = min(1.4, min((screen.width - 40) / base.width, (screen.height - 60) / base.height))
-        let winSize = CGSize(width: floor(base.width * max(0.8, scale)), height: floor(base.height * max(0.8, scale)))
-
-        let rect = NSRect(origin: .zero, size: winSize)
-        window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        window.title = "Chuckie Egg"
-        window.backgroundColor = .black
-        window.contentMinSize = NSSize(width: 640, height: 520)
-        window.contentAspectRatio = FrameLayout.logical
-        window.collectionBehavior = [.fullScreenPrimary]
-        window.acceptsMouseMovedEvents = true
-        window.center()
+        window = BBCAppShell.makeWindow(BBCWindowConfig(title: "Chuckie Egg"))
+        let rect = window.contentRect(forFrameRect: window.frame)
 
         let view = GameView(frame: rect, device: device, renderer: renderer, scene: scene, input: input)
         window.contentView = view
@@ -144,56 +132,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, GameSceneHost {
         window?.toggleFullScreen(nil)
     }
 
-    func updateDisplayModeMenu() {
-        guard let dm = scene?.displayMode else { return }
-        modeMenuItem?.title = (dm == .modern) ? "Switch to BBC Micro MODE 2 (F12)" : "Switch to 2027 Hi-Res Picture (F12)"
-    }
+    func updateDisplayModeMenu() {}
 
     private func buildMenu() {
-        let mainMenu = NSMenu()
-        let appItem = NSMenuItem()
-        let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About Chuckie Egg", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
-        appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Chuckie Egg", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        appItem.submenu = appMenu
-        mainMenu.addItem(appItem)
-
-        let gameItem = NSMenuItem()
-        let gameMenu = NSMenu(title: "Game")
-        gameMenu.addItem(withTitle: "Pause / Resume (F2)", action: #selector(menuPauseResume), keyEquivalent: "")
-        gameMenu.addItem(withTitle: "End Current Game (F11)", action: #selector(menuEndGame), keyEquivalent: "")
-        gameItem.submenu = gameMenu
-        mainMenu.addItem(gameItem)
-
-        let viewItem = NSMenuItem()
-        let viewMenu = NSMenu(title: "View")
-        let fsItem = viewMenu.addItem(withTitle: "Toggle Full Screen", action: #selector(menuFullScreen), keyEquivalent: "f")
-        fsItem.keyEquivalentModifierMask = [.command, .control]
-        let dmItem = viewMenu.addItem(withTitle: "Switch to BBC Micro MODE 2 (F12)", action: #selector(menuToggleMode), keyEquivalent: "g")
-        dmItem.keyEquivalentModifierMask = [.command]
-        self.modeMenuItem = dmItem
-        viewItem.submenu = viewMenu
-        mainMenu.addItem(viewItem)
-
-        NSApp.mainMenu = mainMenu
-        updateDisplayModeMenu()
+        BBCAppShell.installStandardMenu(BBCMenuConfig(
+            appName: "Chuckie Egg",
+            onPauseResume: { [weak self] in self?.scene?.pressKey(2) },
+            onEndGame: { [weak self] in self?.scene?.pressKey(11) },
+            onToggleDisplayMode: { [weak self] in self?.scene?.cycleDisplayMode() },
+            onToggleFullScreen: { [weak self] in self?.toggleFullScreen() }
+        ))
     }
-
-    @objc private func menuPauseResume() { scene?.pressKey(2) }
-    @objc private func menuEndGame() { scene?.pressKey(11) }
-    @objc private func menuFullScreen() { toggleFullScreen() }
-    @objc private func menuToggleMode() { scene?.cycleDisplayMode() }
 }
 
 // CLI dispatch (--icon, --snapshot)
-let args = CommandLine.arguments
-if let idx = args.firstIndex(of: "--icon"), idx + 1 < args.count {
-    IconRenderer.render(to: URL(fileURLWithPath: args[idx + 1]))
-    exit(0)
-}
-if let idx = args.firstIndex(of: "--snapshot"), idx + 1 < args.count {
-    SnapshotRunner.run(outputDir: URL(fileURLWithPath: args[idx + 1]))
+if BBCAppShell.handleStandardCLI(
+    onIcon: { IconRenderer.render(to: $0) },
+    onSnapshot: { SnapshotRunner.run(outputDir: $0) }
+) {
     exit(0)
 }
 
