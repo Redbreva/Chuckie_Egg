@@ -19,7 +19,7 @@ final class GameScene {
     let fx = EffectsManager()
     weak var host: GameSceneHost?
 
-    var displayMode: DisplayMode = .modern {
+    var displayMode: DisplayMode = .micro {
         didSet {
             UserDefaults.standard.set(displayMode.rawValue, forKey: "displayMode")
             host?.updateDisplayModeMenu()
@@ -79,9 +79,9 @@ final class GameScene {
 
         if UserDefaults.standard.object(forKey: "displayMode") != nil {
             let dm = UserDefaults.standard.integer(forKey: "displayMode")
-            self.displayMode = DisplayMode(rawValue: dm) ?? .modern
+            self.displayMode = DisplayMode(rawValue: dm) ?? .micro
         } else {
-            self.displayMode = .modern
+            self.displayMode = .micro   // Classic the first time the game is run
         }
 
         let savedPlayers = UserDefaults.standard.integer(forKey: "playerCount")
@@ -946,7 +946,7 @@ final class GameScene {
         for (name, cx) in letters {
             sprites.sprite(name, x: cx, y: 604, w: 68, h: 96)
         }
-        b.text("BBC MICRO (A&F SOFTWARE, 1983) · v1.0", x: Self.picW * 0.5, y: 516, size: 16, style: .micro, align: .center, color: Self.bbcCyan)
+        b.text("BBC MICRO (A&F SOFTWARE, 1983) · v1.2", x: Self.picW * 0.5, y: 516, size: 16, style: .micro, align: .center, color: Self.bbcCyan)
 
         if Int(animTime * 2.2) % 2 == 0 {
             let prompt = (controlMode == .joystick) ? "PRESS SPACE, F1 OR ✕ / A TO PLAY" : "PRESS SPACE OR F1 TO PLAY"

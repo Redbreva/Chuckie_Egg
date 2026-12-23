@@ -1,10 +1,16 @@
-# Chuckie Egg — v1.1 (2027 Hi-Res & BBC Micro Edition for macOS)
+# Chuckie Egg — v1.2 (2027 Hi-Res & BBC Micro Edition for macOS)
 
 A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode.
 
 > **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
-## What's New in v1.1
+## What's New in v1.2
+
+- **The game starts in the BBC Micro picture the first time** you play, in place of Hi-Res. After that it starts in whichever you last chose with `F12`, as before; a choice you have already saved is kept.
+
+The game is unchanged.
+
+## What Was New in v1.1
 
 - **The app is now called Chuckie Egg** (it was ChuckieEgg). Delete the old `ChuckieEgg.app` from Applications; your high scores are kept.
 - **Clearer app icon**, with a softer background.
@@ -23,8 +29,8 @@ A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software
 
 ## What's in v1.0
 
-- **Live `F12` dual mode:**
-  - **2027 Hi-Res Edition** (default): full 15-sprite stylized miniature-diorama barn art set (Harry and turquoise ostrich-hens with **4-stage passing walk cycles** and **back-view climbing animations**, Mother Duck wings up/down, golden eggs, grain sheaves, chroma-keyed wrought-iron birdcage), animated lanterns, dust/burst particles, and warm HDR lighting.
+- **Live `F12` dual mode**, starting in the BBC picture the first time and then in whichever you used last:
+  - **2027 Hi-Res Edition**: full 15-sprite stylized miniature-diorama barn art set (Harry and turquoise ostrich-hens with **4-stage passing walk cycles** and **back-view climbing animations**, Mother Duck wings up/down, golden eggs, grain sheaves, chroma-keyed wrought-iron birdcage), animated lanterns, dust/burst particles, and warm HDR lighting.
   - **Authentic 1983 BBC Micro MODE 2:** exact 4-plane XOR palette and all **54 decoded sprites** including the giant `CHUCKIE EGG` title banner.
 - **Shared BBC frame:** fixed 4:3 picture (`1024 × 768`) above the 12-key red BBC function-key strip (`1024 × 832` window, letterboxed in black on resize or full screen).
 - **100% verified 1983 gameplay:** imported from `ChuckieEgg_BBC_Disassembly/data/` via `tools/import_disassembly_data.py` — all **8 scenarios** (including alternating lifts on **Levels 3–7**), ~33.3 Hz game loop, **5 lives** per player, extra life every **10,000** points, egg scoring (`100`–`1,000`), grain (`50` pts + brief clock freeze), exact bird hitboxes, Round 0→4+ progression, and `"A&F"` / `1,000` default high scores.

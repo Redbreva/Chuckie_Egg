@@ -1,6 +1,6 @@
 ---
 title: Chuckie Egg
-subtitle: macOS Native Edition — Version 1.1
+subtitle: macOS Native Edition — Version 1.2
 cover: ../00_title.png
 cover_alt: Chuckie Egg 2027 Hi-Res Edition title screen
 palette: 2A1608 B86B1A FDF4E3
@@ -83,7 +83,7 @@ The keyboard always works. When a DualSense or Xbox controller is connected, pre
 
 # Display, Audio & Saves
 
-- **Display Modes:** Press **F12** (or **G**) at any time to switch live between **2027 Hi-Res** and the authentic **1983 BBC Micro** look. Press **F10** (or **⌃⌘F**) for full screen.
+- **Display Modes:** Press **F12** (or **G**) at any time to switch live between **2027 Hi-Res** and the authentic **1983 BBC Micro** look. Press **F10** (or **⌃⌘F**) for full screen. The first time you play, the game starts in the BBC Micro picture; after that it starts in whichever you used last.
 - **Audio:** Stereo sound effects (**F3**) and warm acoustic music (**F4**) adapt automatically to the selected display mode.
 - **Saved Progress & High Scores:** Stored automatically in `~/Library/Application Support/ChuckieEgg/highscores.json`.
 

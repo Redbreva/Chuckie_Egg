@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 cd "$(dirname "$0")"
-VERSION="${1:-1.1}"
+VERSION="${1:-1.2}"
 NAME="ChuckieEgg-v${VERSION}-macOS-arm64"
 BUILD_DIR="${CHUCKIE_BUILD_DIR:-$HOME/Developer/Builds/ChuckieEgg}"
 DIST="$BUILD_DIR/dist"
