@@ -19,7 +19,7 @@ if [[ ! -x "$BIN_PATH" ]]; then
 fi
 
 APP_NAME="Chuckie Egg.app"
-VERSION="1.0.0"
+VERSION="1.1.0"
 BUILD_NUM="3"
 
 WORK="$(mktemp -d)"

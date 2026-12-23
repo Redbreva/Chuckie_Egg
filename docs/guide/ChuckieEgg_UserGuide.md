@@ -1,6 +1,6 @@
 ---
 title: Chuckie Egg
-subtitle: macOS Native Edition — Version 1.0
+subtitle: macOS Native Edition — Version 1.1
 cover: ../00_title.png
 cover_alt: Chuckie Egg 2027 Hi-Res Edition title screen
 palette: 2A1608 B86B1A FDF4E3

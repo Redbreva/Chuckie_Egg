@@ -1,10 +1,15 @@
-# Chuckie Egg — v1.0 (2027 Hi-Res & BBC Micro Edition for macOS)
+# Chuckie Egg — v1.1 (2027 Hi-Res & BBC Micro Edition for macOS)
 
 A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode.
 
 > **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
-## Gallery (v1.0)
+## What's New in v1.1
+
+- **The app is now called Chuckie Egg** (it was ChuckieEgg). Delete the old `ChuckieEgg.app` from Applications; your high scores are kept.
+- **Clearer app icon**, with a softer background.
+
+## Gallery
 
 | 2027 Hi-Res title screen | Level 1 — 2027 Hi-Res |
 |---|---|
@@ -42,7 +47,7 @@ python3 tools/import_disassembly_data.py
 # Run unit tests (13/13 deterministic 6502 rules tests)
 ./run_tests.sh
 
-# Build & ad-hoc sign ~/Developer/Builds/ChuckieEgg/ChuckieEgg.app
+# Build & ad-hoc sign ~/Developer/Builds/ChuckieEgg/Chuckie Egg.app
 ./bundle_app.sh
 
 # Build the illustrated A4 PDF user guide
