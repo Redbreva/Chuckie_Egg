@@ -97,6 +97,21 @@ final class InputManager {
         }
     }
 
+    /// Space, Return or A has just started the game, and must be let go before it does anything in it.
+    func dropStartKeys() {
+        for k in [K.space, K.ret] {
+            keys.remove(k)
+            pressedThisFrame.remove(k)
+        }
+        startHeld = true
+    }
+
+    private var startHeld = false
+    private func padA(_ isPressed: Bool) -> Bool {
+        if !isPressed { startHeld = false }
+        return isPressed && !startHeld
+    }
+
     func clearAll() {
         keys.removeAll()
         pressedThisFrame.removeAll()
@@ -166,7 +181,7 @@ final class InputManager {
             if (allowH && x > 0) || pad.dpad.right.isPressed { state.right = true }
             if (allowV && y > 0) || pad.dpad.up.isPressed { state.up = true }
             if (allowV && y < 0) || pad.dpad.down.isPressed { state.down = true }
-            if pad.buttonA.isPressed || pad.buttonB.isPressed || pad.rightTrigger.value > 0.25 || pad.rightShoulder.isPressed {
+            if padA(pad.buttonA.isPressed) || pad.buttonB.isPressed || pad.rightTrigger.value > 0.25 || pad.rightShoulder.isPressed {
                 state.jump = true
             }
         }

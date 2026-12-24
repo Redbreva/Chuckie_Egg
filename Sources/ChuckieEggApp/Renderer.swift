@@ -1,3 +1,4 @@
+import BBCFrame
 import Metal
 import MetalKit
 import simd
@@ -59,6 +60,8 @@ final class FrameData {
     var hud: [SpriteInstance] = []
     var overlay: [SpriteInstance] = []
     var composite = CompositeUniforms()
+    /// The title page: the picture is blurred a little behind the lettering.
+    var soft = false
     var worldXform = SIMD4<Float>(0, 0, 1.0 / 1024.0, 1.0 / 768.0)
     var hudXform = SIMD4<Float>(0, 0, 1.0 / 1024.0, 1.0 / 768.0)
     var overlayXform = SIMD4<Float>(0, 0, 1.0 / 1024.0, 1.0 / 832.0)
@@ -72,6 +75,7 @@ final class FrameData {
         hud.removeAll(keepingCapacity: true)
         overlay.removeAll(keepingCapacity: true)
         composite = CompositeUniforms()
+        soft = false
     }
 }
 
@@ -91,6 +95,7 @@ final class Renderer {
     private let compositePSO: MTLRenderPipelineState
     private let outputSpritePSO: MTLRenderPipelineState
 
+    private let titleBlur: TitleBlur
     private let nearestSampler: MTLSamplerState
     private let linearSampler: MTLSamplerState
 
@@ -111,6 +116,7 @@ final class Renderer {
             return nil
         }
         self.queue = queue
+        titleBlur = TitleBlur(device: device)
         self.atlas = atlas
 
         func fsPSO(_ frag: String, format: MTLPixelFormat) -> MTLRenderPipelineState? {
@@ -254,6 +260,7 @@ final class Renderer {
             }
 
             // 2. 4-level HDR bloom prefilter + downsample
+            let seen = frame.soft ? titleBlur.encode(scene, in: cb) : scene
             func fsPass(src: MTLTexture, blur: MTLTexture? = nil, dst: MTLTexture, pso: MTLRenderPipelineState) {
                 let rp = MTLRenderPassDescriptor()
                 rp.colorAttachments[0].texture = dst
@@ -285,7 +292,7 @@ final class Renderer {
             if let enc = cb.makeRenderCommandEncoder(descriptor: outRP) {
                 enc.setViewport(picVP)
                 enc.setRenderPipelineState(compositePSO)
-                enc.setFragmentTexture(scene, index: 0)
+                enc.setFragmentTexture(seen, index: 0)
                 enc.setFragmentTexture(bloomTex[0], index: 1)
                 var cu = frame.composite
                 enc.setFragmentBytes(&cu, length: MemoryLayout<CompositeUniforms>.stride, index: 0)

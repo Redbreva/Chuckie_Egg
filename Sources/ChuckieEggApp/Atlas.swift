@@ -1,5 +1,6 @@
 import AppKit
 import ChuckieEggCore
+import BBCFrame
 import CoreGraphics
 import CoreText
 import ImageIO
@@ -88,6 +89,9 @@ final class Atlas {
                 packPNG(name: name, data: data)
             }
         }
+
+        let title = TitleLogo.Style(fade: [(0, CGColor(srgbRed: 1, green: 1, blue: 0.9, alpha: 1)), (0.4, CGColor(srgbRed: 1, green: 0.86, blue: 0.28, alpha: 1)), (0.56, CGColor(srgbRed: 0.98, green: 0.55, blue: 0.1, alpha: 1)), (1, CGColor(srgbRed: 0.8, green: 0.22, blue: 0.08, alpha: 1))], glow: CGColor(srgbRed: 1, green: 0.66, blue: 0.2, alpha: 1))
+        if let logo = TitleLogo.image("CHUCKIE EGG", width: 1200, height: 260, style: title) { packImage(name: "logo", cg: logo) }
 
         // 4. Pack font glyphs for shared BBCFrame, Batch, overlays, and UI
         let chars = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~·✕○←→↑↓⌃⌘"
@@ -196,6 +200,10 @@ final class Atlas {
     private func packPNG(name: String, data: Data) {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil),
               let cg = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return }
+        packImage(name: name, cg: cg)
+    }
+
+    private func packImage(name: String, cg: CGImage) {
         let w = cg.width, h = cg.height
         guard w > 0, h > 0, curY + h + 4 <= height else { return }
         let (ox, oy) = alloc(w: w, h: h)

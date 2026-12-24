@@ -39,6 +39,7 @@ enum SnapshotRunner {
             ("05_level3_lifts.png", .modern, { $0.game.configureSnapshotScene("level3_lifts") }),
             ("06_round1_duck.png", .modern, { $0.game.configureSnapshotScene("round1_duck") }),
             ("07_paused.png", .modern, { $0.game.configureSnapshotScene("paused") }),
+            ("09_title_bbc.png", .micro, { _ in }),
             ("08_bbc_micro.png", .micro, { $0.game.configureSnapshotScene("level1") }),
         ]
 

@@ -36,6 +36,7 @@ final class GameView: MTKView, MTKViewDelegate {
     }
 
     override func keyDown(with event: NSEvent) {
+        if event.isARepeat { return }   // a key still held is not a new press
         input.keyDown(event.keyCode, characters: event.characters)
     }
 

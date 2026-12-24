@@ -1,10 +1,16 @@
-# Chuckie Egg — v1.2 (2027 Hi-Res & BBC Micro Edition for macOS)
+# Chuckie Egg — v1.3 (2027 Hi-Res & BBC Micro Edition for macOS)
 
 A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode.
 
 > **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
-## What's New in v1.2
+## What's New in v1.3
+
+- **A new title page**, like the other games in the series: the title, how to start and the best three scores, over a barn with the hens walking about.
+- **Harry stands still when he is still**: in Hi-Res he waited in a running pose.
+- **A clean start**: the key or button that starts a game is no longer also taken as your first move or shot in it.
+
+## What Was New in v1.2
 
 - **The game starts in the BBC Micro picture the first time** you play, in place of Hi-Res. After that it starts in whichever you last chose with `F12`, as before; a choice you have already saved is kept.
 
@@ -39,7 +45,7 @@ The game is unchanged.
   - Each player keeps their own separate **score**, **5 lives**, **level number**, and partially cleared egg/grain state.
   - Losing a life rotates to the next player with lives remaining via the **`GET READY — PLAYER X · LEVEL Y`** handover card; once all players finish, qualifying players enter their high-score initials in turn.
 - **Audio (`AVAudioEngine`, `F3` SFX / `F4` Music):** warm acoustic-style Hi-Res soundtrack (no square waves) and SFX with stereo reverb, plus authentic SN76489-style chip SFX in BBC Micro mode.
-- **Controls (`F8`, powered by [`BBCGameKit 1.0.0`](https://github.com/Redbreva/BBCGameKit)):** always labelled **`KEYS`** or **`JOYSTICK`** (dimmed when no controller is connected). DualSense / Xbox controllers support `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share` pause/resume, light-bar alerts, and **CoreHaptics** rumble.
+- **Controls (`F8`, powered by [`BBCGameKit 1.4.0`](https://github.com/Redbreva/BBCGameKit)):** always labelled **`KEYS`** or **`JOYSTICK`** (dimmed when no controller is connected). DualSense / Xbox controllers support `✕`/`A` start & jump, `○`/`B` back/resume, `Options`/`Share` pause/resume, light-bar alerts, and **CoreHaptics** rumble.
   - **Disconnect protection:** if a controller disconnects or runs flat mid-game, Chuckie Egg **auto-pauses** and automatically restores `JOYSTICK` on reconnect.
   - **Low-battery warning:** pops a non-blocking banner on startup, `F8` selection, reconnect, and every 90 s during play while discharging at ≤ 20%, and displays the exact battery % on the **`F6` Controls** and **`PAUSED`** status lines (`JOYSTICK (80%)` / `JOYSTICK (CHARGING 80%)`).
 - **Clear mid-game exit (`F11`):** labelled **`END GAME` / `TITLE`** during gameplay and pause, and mirrored in the macOS **`Game`** menu (**Pause / Resume (F2)** and **End Current Game (F11)**).

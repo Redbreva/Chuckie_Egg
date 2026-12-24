@@ -17,6 +17,12 @@ final class GameScene {
     let input: InputManager
     let game: ChuckieEggGame
     let fx = EffectsManager()
+    /// The level behind the title page. Its hens walk about; its sounds are thrown away.
+    private lazy var titleGame: ChuckieEggGame = {
+        let g = ChuckieEggGame(highScores: game.highScores)
+        g.configureSnapshotScene("level1")
+        return g
+    }()
     weak var host: GameSceneHost?
 
     var displayMode: DisplayMode = .micro {
@@ -43,6 +49,8 @@ final class GameScene {
     var animTime: Double = 0
     private var lastDisplayTick: Int = -1
     private var prevHarryState: HarryState = .onWall
+    /// Where Harry last was and when he moved, in the game and in the title page's demo, to tell walking from standing.
+    private var harryLast: [(x: Int, movedAt: Float)] = [(-1, -1), (-1, -1)]
 
     // Exact BBC Micro MODE 2 linear colours
     static let bbcBlack   = color(0, 0, 0, 1)
@@ -153,6 +161,7 @@ final class GameScene {
                 controllerSession.clearPauseBanner()
                 fx.clear()
                 game.startNewGame(playerCount: playerCount)
+                input.dropStartKeys()
                 input.clearFramePresses()
                 input.syncControllerEdges()
             } else if game.phase == .paused {
@@ -237,6 +246,13 @@ final class GameScene {
             if input.consumePress(5) { cycleDisplayMode() } // G shortcut
         }
 
+        if game.phase == .title {
+            titleGame.advance(dt: dt, input: InputState())
+            _ = titleGame.consumeAudioEvents()
+            _ = titleGame.consumePickupEvents()
+            if titleGame.phase != .playing { titleGame.configureSnapshotScene("level1") }
+        }
+
         switch game.phase {
         case .title:
             if activePage != nil {
@@ -248,6 +264,7 @@ final class GameScene {
                 controllerSession.clearPauseBanner()
                 fx.clear()
                 game.startNewGame(playerCount: playerCount)
+                input.dropStartKeys()
                 input.clearFramePresses()
                 input.syncControllerEdges()
             } else {
@@ -394,6 +411,7 @@ final class GameScene {
                 flash: SIMD4(fx.flashColor.x, fx.flashColor.y, fx.flashColor.z, fx.flashStrength),
                 shake: SIMD4(sh.x, sh.y, 0.42, 0.32)
             )
+            frame.soft = game.phase == .title
         } else {
             world.rect(x: 0, y: 0, w: Self.picW, h: Self.picH, color: Self.bbcBlack)
         }
@@ -410,7 +428,7 @@ final class GameScene {
                 if let page = activePage {
                     drawPage(page, hiRes: false, into: &hud, sprites: &hudSprites)
                 } else {
-                    drawBBCTitleOverlay(into: &hud, sprites: &hudSprites)
+                    drawBBCTitleOverlay(into: &hud)
                 }
             }
             drawScoreLine(hiRes: hiRes, into: &hud)
@@ -501,7 +519,9 @@ final class GameScene {
 
     // MARK: 2027 PS5 Hi-Res Playfield
 
-    private func drawHiResWorld(into b: inout SpriteBatch, additive: inout SpriteBatch, hud: inout SpriteBatch) {
+    /// Draws the game in play, or another one: the title page shows a level with nobody at the controls.
+    private func drawHiResWorld(_ shown: ChuckieEggGame? = nil, into b: inout SpriteBatch, additive: inout SpriteBatch, hud: inout SpriteBatch) {
+        let game = shown ?? self.game
         let t = Float(animTime)
 
         // Hanging glowing brass barn lanterns along top rafter
@@ -734,8 +754,12 @@ final class GameScene {
                 drawH = rising ? 61 : 56
                 rot = flipX ? (rising ? 0.07 : -0.05) : (rising ? -0.07 : 0.05)
             } else {
-                let phase = abs(game.harryX) % 8
-                let moving = (game.harrySpriteName != "harry_walk_right_0" && game.harrySpriteName != "harry_walk_left_0") || phase != 0
+                let phase = abs(game.harryX) % 8, who = shown == nil ? 0 : 1
+                if harryLast[who].x != game.harryX {
+                    // One step at a time is walking; anything else is being put somewhere, at the start of a life or a level
+                    harryLast[who] = (game.harryX, abs(harryLast[who].x - game.harryX) <= 4 ? t : -1)
+                }
+                let moving = t - harryLast[who].movedAt < 0.12
                 let facingSign: Float = flipX ? 1.0 : -1.0
                 drawH = 56
                 if moving {
@@ -750,7 +774,7 @@ final class GameScene {
                         hName = "hires_harry_walk_pass"; drawW = 23; drawH *= 0.99; bob = 0.4; rot = facingSign * 0.015
                     }
                 } else {
-                    hName = "hires_harry_walk0"; drawW = 33
+                    hName = "hires_harry_walk_pass"; drawW = 23   // feet together
                     let breath = sinf(t * 2.8)
                     drawH *= (1.0 + breath * 0.015)
                     drawW *= (1.0 - breath * 0.010)
@@ -771,7 +795,8 @@ final class GameScene {
 
     // MARK: Authentic BBC Micro MODE 2 Playfield (F12 off)
 
-    private func drawBBCWorld(into b: inout SpriteBatch) {
+    private func drawBBCWorld(_ shown: ChuckieEggGame? = nil, into b: inout SpriteBatch) {
+        let game = shown ?? self.game
         let leftEdge = Self.boardOriginX - 4
         let rightEdge = Self.boardOriginX + Float(160) * Self.boardScaleX + 4
         b.rect(x: leftEdge, y: Self.bottomBandH, w: 2, h: Self.picH - Self.topBandH - Self.bottomBandH, color: color(0.18, 0.05, 0.22, 1))
@@ -895,84 +920,47 @@ final class GameScene {
     // MARK: Title Screens & Pages
 
     private func drawHiResTitleOverlay(into world: inout SpriteBatch, additive: inout SpriteBatch, hud: inout SpriteBatch) {
-        fx.draw(time: animTime, into: &world, additive: &additive, hud: &hud)
-
-        // Bold embossed golden title banner cleanly at top
-        let gold = color(1.0, 0.82, 0.30, 0.96), brown = color(0.06, 0.03, 0.015, 0.94)
-        TitlePanel.box(into: &hud, x: 112, y: 613, w: 800, h: 96, style: .ruled(top: gold, bottom: gold, fill: brown, lineWidth: 3))
-        hud.text("CHUCKIE EGG", x: Self.picW * 0.5 + 3, y: 636, size: 62, style: .display, align: .center, color: color(0.08, 0.03, 0.01, 0.95))
-        hud.glowText("CHUCKIE EGG", x: Self.picW * 0.5, y: 640, size: 62, style: .display, align: .center, color: color(1.0, 0.88, 0.28, 1), glowStrength: 0.72)
-
-        // Crisp dark pill subtitle right beneath title banner
-        TitlePanel.box(into: &hud, x: 242, y: 582, w: 540, h: 26, style: .init(fill: brown))
-        hud.text("2027 HI-RES EDITION  ·  BBC MICRO (1983) VIA F12", x: Self.picW * 0.5, y: 589, size: 13, style: .micro, align: .center, color: color(0.68, 0.94, 1.0))
-
-        // Unobstructed golden-framed hero diorama showcase
-        if renderer.atlas.has("hires_title_art") {
-            hud.rect(x: 334, y: 222, w: 356, h: 356, color: color(0.96, 0.76, 0.26, 0.95))
-            hud.sprite("hires_title_art", x: Self.picW * 0.5, y: 400, w: 344, h: 344)
-        }
-
-        // Blinking Play prompt cleanly beneath hero art
-        if Int(animTime * 2.2) % 2 == 0 {
-            let prompt = (controlMode == .joystick) ? "PRESS SPACE, F1 OR ✕ / A TO PLAY" : "PRESS SPACE OR F1 TO PLAY"
-            TitlePanel.box(into: &hud, x: 256, y: 178, w: 512, h: 34, style: .init(fill: brown))
-            hud.text(prompt, x: Self.picW * 0.5, y: 188, size: 18, style: .micro, align: .center, color: Self.bbcYellow)
-        }
-
-        // Deep velvety Top 3 High Scores card
-        drawCard(x: 248, y: 52, w: 528, h: 114, hiRes: true, into: &hud)
-        hud.text("HIGH SCORES - TOP 3", x: Self.picW * 0.5, y: 142, size: 14, style: .micro, align: .center, color: color(1.0, 0.78, 0.30))
-        for i in 0..<min(3, game.highScores.entries.count) {
-            let e = game.highScores.entries[i]
-            let rowY = Float(114 - i * 25)
-            hud.text(String(format: "%d.   %06d    %@", i + 1, e.score, e.name), x: 368, y: rowY, size: 17, style: .micro, align: .left, color: i == 0 ? Self.bbcYellow : Self.bbcWhite)
-        }
-
-        TitlePanel.box(into: &hud, x: 132, y: 14, w: 760, h: 24, style: .init(fill: brown))
-        hud.text("F4 MUSIC · F5 SCORES · F6 CONTROLS · F7 BRIEFING · F8 \(controlMode.title) · F9 \(playerCount)P · F12 BBC", x: Self.picW * 0.5, y: 21, size: 12, style: .micro, align: .center, color: color(0.95, 0.90, 0.78))
+        drawHiResWorld(titleGame, into: &world, additive: &additive, hud: &hud)
+        hud.rect(x: 0, y: 0, w: Self.picW, h: Self.picH, color: RGBA(0, 0, 0, TitleBackdrop.linearFade))
+        let logoW: Float = 660, logoH = logoW * 260 / 1200
+        hud.sprite("dot", x: Self.picW * 0.5, y: 560, w: logoW * 1.3, h: logoH * 1.7, color: glow(color(1.0, 0.72, 0.22), 0.22))
+        hud.sprite("logo", x: Self.picW * 0.5, y: 560, w: logoW, h: logoH)
+        drawTitleText(tagY: 466, hiRes: true, into: &hud)
     }
 
-    private func drawBBCTitleOverlay(into b: inout SpriteBatch, sprites: inout SpriteBatch) {
-        b.rect(x: 92, y: 692, w: 840, h: 4, color: Self.bbcYellow)
-        b.rect(x: 92, y: 500, w: 840, h: 4, color: Self.bbcMagenta)
-
-        let letters: [(String, Float)] = [
-            ("banner_C", 148), ("banner_H", 224), ("banner_U", 300), ("banner_C", 376),
-            ("banner_K", 452), ("banner_I", 528), ("banner_E", 604),
-            ("banner_E", 716), ("banner_G", 792), ("banner_G", 868),
-        ]
-        for (name, cx) in letters {
-            sprites.sprite(name, x: cx, y: 604, w: 68, h: 96)
+    private func drawBBCTitleOverlay(into b: inout SpriteBatch) {
+        drawBBCWorld(titleGame, into: &b)
+        // The game's own lettering, on black so the platforms stop behind it
+        let letters = ["C", "H", "U", "C", "K", "I", "E", "", "E", "G", "G"], pitch: Float = 72
+        let left = Self.picW * 0.5 - Float(letters.count - 1) * pitch / 2
+        TitlePanel.box(into: &b, x: 76, y: 494, w: Self.picW - 148, h: 176, style: .solid)
+        for (i, l) in letters.enumerated() where !l.isEmpty {
+            b.sprite("banner_\(l)", x: left + Float(i) * pitch, y: 566, w: 64, h: 92)
         }
-        b.text("BBC MICRO (A&F SOFTWARE, 1983) · v1.2", x: Self.picW * 0.5, y: 516, size: 16, style: .micro, align: .center, color: Self.bbcCyan)
+        drawTitleText(tagY: 466, hiRes: false, into: &b)
+    }
 
-        if Int(animTime * 2.2) % 2 == 0 {
-            let prompt = (controlMode == .joystick) ? "PRESS SPACE, F1 OR ✕ / A TO PLAY" : "PRESS SPACE OR F1 TO PLAY"
-            b.text(prompt, x: Self.picW * 0.5, y: 432, size: 20, style: .micro, align: .center, color: Self.bbcYellow)
+    /// The tag line, the prompt, the best three scores and the other pages' keys, each on its own panel.
+    private func drawTitleText(tagY: Float, hiRes: Bool, into b: inout SpriteBatch) {
+        let mid = Self.picW * 0.5, panel = TitlePanel.Style.standard(bbc: !hiRes)
+        let yellow = hiRes ? color(1.0, 0.86, 0.36) : Self.bbcYellow, label = hiRes ? color(0.62, 0.90, 1.0) : Self.bbcCyan
+        func backed(_ s: String, y: Float, size: Float, color c: RGBA) {
+            TitlePanel.line(into: &b, cx: mid, y: y, width: b.textWidth(s, size: size, style: .micro), size: size, style: panel)
+            b.text(s, x: mid, y: y, size: size, style: .micro, align: .center, color: c)
         }
-
-        let hFrame = (Int(animTime * 6) % 3)
-        sprites.sprite("harry_walk_right_\(hFrame)", x: 142, y: 256, w: 64, h: 76)
-        sprites.sprite("tile_egg", x: 196, y: 230, w: 34, h: 20)
-        sprites.sprite("tile_wall", x: 96, y: 204, w: 64, h: 24)
-        sprites.sprite("tile_wall", x: 160, y: 204, w: 64, h: 24)
-
-        let cFrame = (Int(animTime * 5) % 2)
-        sprites.sprite("chicken_left_\(cFrame)", x: 882, y: 266, w: 60, h: 92)
-        sprites.sprite("tile_egg", x: 828, y: 230, w: 34, h: 20)
-        sprites.sprite("tile_wall", x: 808, y: 204, w: 64, h: 24)
-        sprites.sprite("tile_wall", x: 872, y: 204, w: 64, h: 24)
-
-        b.rect(x: 264, y: 352, w: 496, h: 2, color: Self.bbcGreen)
-        b.text("HIGH SCORES - TOP 3", x: Self.picW * 0.5, y: 320, size: 17, style: .micro, align: .center, color: Self.bbcMagenta)
-        for i in 0..<min(3, game.highScores.entries.count) {
-            let e = game.highScores.entries[i]
-            let rowY = Float(276 - i * 40)
-            b.text(String(format: "%d.   %06d    %@", i + 1, e.score, e.name), x: 340, y: rowY, size: 20, style: .micro, align: .left, color: i == 0 ? Self.bbcYellow : Self.bbcWhite)
+        backed("GRAB THE EGGS.  DODGE THE HENS.", y: tagY, size: 17, color: label)
+        let bright = Int(animTime * 2) % 2 == 0
+        backed(controlMode == .joystick ? "PRESS SPACE, F1 OR ✕ / A TO PLAY" : "PRESS SPACE OR F1 TO PLAY", y: 253, size: 22,
+               color: bright ? yellow : yellow * 0.55)
+        let top = game.highScores.entries.prefix(3), first: Float = 176
+        if !top.isEmpty { TitlePanel.rows(into: &b, cx: mid, first: first, last: first - Float(top.count - 1) * 25, width: 340, style: panel) }
+        for (i, e) in top.enumerated() {
+            let y = first - Float(i) * 25
+            b.text("\(i + 1).", x: mid - 146, y: y, size: 18, style: .micro, align: .left, color: label)
+            b.text(e.name, x: mid - 106, y: y, size: 18, style: .micro, align: .left, color: Self.bbcWhite)
+            b.text("\(e.score)", x: mid + 146, y: y, size: 18, style: .micro, align: .right, color: Self.bbcWhite)
         }
-
-        b.text("F5 SCORES · F6 CONTROLS · F7 BRIEFING · F8 \(controlMode.title) · F9 \(playerCount)P · F12 HI-RES", x: Self.picW * 0.5, y: 89, size: 13, style: .micro, align: .center, color: Self.bbcWhite)
+        backed("F5 HIGH SCORES   ·   F6 CONTROLS   ·   F7 BRIEFING", y: 58, size: 13, color: hiRes ? color(0.86, 0.84, 0.78) : Self.bbcWhite)
     }
 
     private func drawPage(_ page: Page, hiRes: Bool, into b: inout SpriteBatch, sprites: inout SpriteBatch) {
