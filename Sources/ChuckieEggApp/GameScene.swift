@@ -898,14 +898,13 @@ final class GameScene {
         fx.draw(time: animTime, into: &world, additive: &additive, hud: &hud)
 
         // Bold embossed golden title banner cleanly at top
-        hud.rect(x: 112, y: 616, w: 800, h: 90, color: color(0.06, 0.03, 0.015, 0.95))
-        hud.rect(x: 112, y: 706, w: 800, h: 3, color: color(1.0, 0.82, 0.30, 0.96))
-        hud.rect(x: 112, y: 613, w: 800, h: 3, color: color(1.0, 0.82, 0.30, 0.96))
+        let gold = color(1.0, 0.82, 0.30, 0.96), brown = color(0.06, 0.03, 0.015, 0.94)
+        TitlePanel.box(into: &hud, x: 112, y: 613, w: 800, h: 96, style: .ruled(top: gold, bottom: gold, fill: brown, lineWidth: 3))
         hud.text("CHUCKIE EGG", x: Self.picW * 0.5 + 3, y: 636, size: 62, style: .display, align: .center, color: color(0.08, 0.03, 0.01, 0.95))
         hud.glowText("CHUCKIE EGG", x: Self.picW * 0.5, y: 640, size: 62, style: .display, align: .center, color: color(1.0, 0.88, 0.28, 1), glowStrength: 0.72)
 
         // Crisp dark pill subtitle right beneath title banner
-        hud.rect(x: 242, y: 582, w: 540, h: 26, color: color(0.06, 0.03, 0.015, 0.94))
+        TitlePanel.box(into: &hud, x: 242, y: 582, w: 540, h: 26, style: .init(fill: brown))
         hud.text("2027 HI-RES EDITION  ·  BBC MICRO (1983) VIA F12", x: Self.picW * 0.5, y: 589, size: 13, style: .micro, align: .center, color: color(0.68, 0.94, 1.0))
 
         // Unobstructed golden-framed hero diorama showcase
@@ -917,7 +916,7 @@ final class GameScene {
         // Blinking Play prompt cleanly beneath hero art
         if Int(animTime * 2.2) % 2 == 0 {
             let prompt = (controlMode == .joystick) ? "PRESS SPACE, F1 OR ✕ / A TO PLAY" : "PRESS SPACE OR F1 TO PLAY"
-            hud.rect(x: 256, y: 178, w: 512, h: 34, color: color(0.05, 0.025, 0.01, 0.94))
+            TitlePanel.box(into: &hud, x: 256, y: 178, w: 512, h: 34, style: .init(fill: brown))
             hud.text(prompt, x: Self.picW * 0.5, y: 188, size: 18, style: .micro, align: .center, color: Self.bbcYellow)
         }
 
@@ -930,7 +929,7 @@ final class GameScene {
             hud.text(String(format: "%d.   %06d    %@", i + 1, e.score, e.name), x: 368, y: rowY, size: 17, style: .micro, align: .left, color: i == 0 ? Self.bbcYellow : Self.bbcWhite)
         }
 
-        hud.rect(x: 132, y: 14, w: 760, h: 24, color: color(0.05, 0.025, 0.01, 0.88))
+        TitlePanel.box(into: &hud, x: 132, y: 14, w: 760, h: 24, style: .init(fill: brown))
         hud.text("F4 MUSIC · F5 SCORES · F6 CONTROLS · F7 BRIEFING · F8 \(controlMode.title) · F9 \(playerCount)P · F12 BBC", x: Self.picW * 0.5, y: 21, size: 12, style: .micro, align: .center, color: color(0.95, 0.90, 0.78))
     }
 
