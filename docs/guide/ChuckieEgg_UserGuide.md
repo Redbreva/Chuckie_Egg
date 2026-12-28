@@ -1,6 +1,6 @@
 ---
 title: Chuckie Egg
-subtitle: macOS Native Edition — Version 1.3
+subtitle: macOS Native Edition — Version 1.4
 cover: ../00_title.png
 cover_alt: Chuckie Egg 2027 Hi-Res Edition title screen
 palette: 2A1608 B86B1A FDF4E3
@@ -52,7 +52,7 @@ The game runs in a fixed **4:3 picture (1024 × 768)** above a strip of twelve r
 
 | Key | What It Does |
 |---|---|
-| F1 | **PLAY** from the title screen; **RESUME** when paused |
+| F1 | **PLAY** from the title screen; **RESUME** when paused; back to the **TITLE** after GAME OVER |
 | F2 | **PAUSE** and resume gameplay |
 | F3 | **SOUND** effects on / off |
 | F4 | **MUSIC** on / off (Hi-Res warm soundtrack) |

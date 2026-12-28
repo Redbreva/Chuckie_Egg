@@ -119,8 +119,9 @@ final class GameScene {
         let isPaused = (game.phase == .paused)
         let isPlaying = (game.phase == .playing || game.phase == .getReady || game.phase == .bonusCount || game.phase == .harryDying)
 
-        let f1Label = isPaused ? "RESUME" : (isPlaying ? "PLAYING" : "PLAY")
-        let f1State: StripKey.State = isPlaying ? .on : ((isTitle || isPaused) ? .normal : .dim)
+        let isOver = (game.phase == .gameOver)
+        let f1Label = isPaused ? "RESUME" : (isPlaying ? "PLAYING" : (isOver ? "TITLE" : "PLAY"))
+        let f1State: StripKey.State = isPlaying ? .on : ((isTitle || isPaused || isOver) ? .normal : .dim)
         let f2State: StripKey.State = isPaused ? .on : (game.phase == .playing ? .normal : .dim)
         let f3State: StripKey.State = audio.soundEnabled ? .on : .normal
         let f4State: StripKey.State = audio.musicEnabled ? .on : .normal
@@ -169,6 +170,8 @@ final class GameScene {
                 game.togglePause()
                 input.clearFramePresses()
                 input.syncControllerEdges()
+            } else if game.phase == .gameOver {
+                leaveGameOver()
             }
         case 2:
             if game.phase == .playing || game.phase == .paused {
@@ -213,6 +216,13 @@ final class GameScene {
         default:
             break
         }
+    }
+
+    private func leaveGameOver() {
+        fx.clear()
+        game.returnToTitle()
+        input.clearAll()
+        input.syncControllerEdges()
     }
 
     func pauseIfPlaying() {
@@ -283,12 +293,7 @@ final class GameScene {
         case .highScoreEntry:
             handleHighScoreTyping()
         case .gameOver:
-            if input.consumeStart() {
-                fx.clear()
-                game.returnToTitle()
-                input.clearAll()
-                input.syncControllerEdges()
-            }
+            if input.consumeStart() { leaveGameOver() }
             _ = input.consumeTyped()
         default:
             if input.consumePause() {

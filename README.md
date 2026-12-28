@@ -1,4 +1,4 @@
-# Chuckie Egg — v1.3 (2027 Hi-Res & BBC Micro Edition for macOS and the web)
+# Chuckie Egg — v1.4 (2027 Hi-Res & BBC Micro Edition for macOS and the web)
 
 A faithful port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode. There are two versions, made from the same source:
 
@@ -7,7 +7,11 @@ A faithful port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC M
 
 > **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
-## What's New in v1.3
+## What's New in v1.4
+
+- **`F1` works on the GAME OVER card**: the card says it returns to the title, but it did nothing.
+
+## What Was New in v1.3
 
 - **A new title page**, like the other games in the series: the title, how to start and the best three scores, over a barn with the hens walking about.
 - **Harry stands still when he is still**: in Hi-Res he waited in a running pose.
