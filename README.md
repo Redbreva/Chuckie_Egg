@@ -1,6 +1,9 @@
-# Chuckie Egg — v1.3 (2027 Hi-Res & BBC Micro Edition for macOS)
+# Chuckie Egg — v1.3 (2027 Hi-Res & BBC Micro Edition for macOS and the web)
 
-A faithful native macOS port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode.
+A faithful port of **Chuckie Egg** — Doug Anderson / A&F Software's 1983 BBC Micro Model B conversion of Nigel Alderton's classic platform game — rebuilt with a switchable **2027 Hi-Res Edition** and authentic **1983 BBC Micro MODE 2** mode. There are two versions, made from the same source:
+
+- **macOS:** a native Mac app, ready to [download](https://github.com/Redbreva/Chuckie_Egg/releases/latest).
+- **Web:** the same game in a browser, on a Mac, Windows or Linux computer. You build it yourself: see [Web/README.md](Web/README.md).
 
 > **Source & data:** Built directly from the verified 1983 6502 disassembly ([`ChuckieEgg_BBC_Disassembly`](https://github.com/Redbreva/ChuckieEgg_BBC_Disassembly)).
 
@@ -65,5 +68,10 @@ python3 tools/import_disassembly_data.py
 # Build the illustrated A4 PDF user guide
 python3 docs/guide/build_guide.py
 ```
+
+### The web version
+
+`Web` builds the same game for a web browser, from the same source: see [Web/README.md](Web/README.md). It is not part of the
+Mac downloads, and the Mac app doesn't need it.
 
 The playable release bundle and 4-page PDF guide are surfaced in `~/Documents/Programming Projects/Games/Chuckie Egg/`.

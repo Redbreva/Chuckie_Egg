@@ -801,7 +801,7 @@ public final class ChuckieEggGame {
                 let opp: ChickenDir = (ch.dir == .left) ? .right : (ch.dir == .right ? .left : (ch.dir == .up ? .down : .up))
                 let nonRev = bits.filter { $0 != opp }
                 let pool = nonRev.isEmpty ? bits : nonRev
-                chosen = pool[Int(nextRand()) % pool.count]
+                chosen = pool[Int(nextRand() % UInt32(pool.count))]
             }
             ch.dir = chosen
 
